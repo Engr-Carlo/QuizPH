@@ -7,17 +7,15 @@ import { NextResponse } from "next/server";
 
 function buildTimerState(startedAt: Date | null, durationSeconds: number) {
   if (!startedAt) {
-    return {
-      timeLeft: durationSeconds,
-      timerEndsAt: null as string | null,
-    };
+    return { timeLeft: durationSeconds, timerEndsAt: null as string | null };
   }
 
   const timerEndsAt = new Date(startedAt.getTime() + durationSeconds * 1000);
-  const timeLeft = Math.max(0, Math.ceil((timerEndsAt.getTime() - Date.now()) / 1000));
-
   return {
-    timeLeft,
+    timeLeft: Math.max(
+      0,
+      Math.ceil((timerEndsAt.getTime() - Date.now()) / 1000),
+    ),
     timerEndsAt: timerEndsAt.toISOString(),
   };
 }
@@ -117,7 +115,10 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (session.user.role === "STUDENT") {
-    return NextResponse.json({ error: "Use the student session endpoint" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Use the student session endpoint" },
+      { status: 403 },
+    );
   }
 
   let currentUserId: string | null = session.user.id ?? null;
@@ -128,13 +129,14 @@ export async function GET(
     });
     currentUserId = userByEmail?.id ?? null;
   }
-
   if (!currentUserId) {
-    return NextResponse.json({ error: "Session user identity unavailable" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Session user identity unavailable" },
+      { status: 401 },
+    );
   }
 
   const { sessionId } = await params;
-
   const quizSession = await prisma.quizSession.findUnique({
     where: { id: sessionId },
     select: {
@@ -190,9 +192,7 @@ export async function GET(
           sessionId: true,
           userId: true,
           user: { select: { name: true, email: true } },
-          violations: {
-            select: { type: true, timestamp: true },
-          },
+          violations: { select: { type: true, timestamp: true } },
           answers: {
             select: { questionId: true, isCorrect: true, answerText: true },
           },
@@ -201,48 +201,46 @@ export async function GET(
       },
     },
   });
-
   if (!quizSession) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Authorization: caller must be the quiz teacher, a SUPER_ADMIN, or an
-  // active participant in this specific session.
   const isTeacher = quizSession.quiz.teacherId === currentUserId;
   const isAdmin = session.user.role === "SUPER_ADMIN";
   const isParticipant = quizSession.participants.some(
-    (p: (typeof quizSession.participants)[number]) => p.userId === currentUserId
+    (participant: (typeof quizSession.participants)[number]) =>
+      participant.userId === currentUserId,
   );
-
   if (!isTeacher && !isAdmin && !isParticipant) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   await touchUserActivity(currentUserId);
-
   const participantId = new URL(req.url).searchParams.get("participantId") || "";
-  const seed = quizSession.quiz.questionSelectionMode === "RANDOM"
-    && quizSession.quiz.randomQuestionScope === "PARTICIPANT"
-    && participantId
+  const seed =
+    quizSession.quiz.questionSelectionMode === "RANDOM" &&
+    quizSession.quiz.randomQuestionScope === "PARTICIPANT" &&
+    participantId
       ? `${quizSession.id}:${participantId}`
       : quizSession.id;
-
   const selectedQuestions = selectQuestionsForSession({
     questions: quizSession.quiz.questions,
     mode: quizSession.quiz.questionSelectionMode,
     drawCount: quizSession.quiz.questionDrawCount,
     seed,
   });
-
   const activeQuestionCount = getQuizActiveQuestionCount({
     questions: quizSession.quiz.questions,
     mode: quizSession.quiz.questionSelectionMode,
     drawCount: quizSession.quiz.questionDrawCount,
   });
-
-  const participants = quizSession.participants.map((participant: (typeof quizSession.participants)[number]) => {
-    const timerState = buildTimerState(participant.quizStartedAt, quizSession.quiz.duration);
-
+  const participants = quizSession.participants.map((
+    participant: (typeof quizSession.participants)[number],
+  ) => {
+    const timerState = buildTimerState(
+      participant.quizStartedAt,
+      quizSession.quiz.duration,
+    );
     return {
       ...participant,
       timeLeft: participant.isFinished ? 0 : timerState.timeLeft,
@@ -250,7 +248,6 @@ export async function GET(
     };
   });
 
-  // --- Quiz resume: find participant, stamp quizStartedAt on first load while ACTIVE ---
   let resumeData: {
     timeLeft: number;
     lastQuestionIndex: number;
@@ -259,18 +256,15 @@ export async function GET(
     alreadyCompleted?: boolean;
     score?: number | null;
   } | null = null;
-
   if (quizSession.status === "ACTIVE") {
-    // Resolve participant: prefer explicit participantId param, fall back to
-    // looking up by authenticated userId — prevents direct-URL bypass where
-    // a finished student navigates without participantId in the query string.
     const participant = participantId
-      ? await prisma.participant.findFirst({ where: { id: participantId, sessionId } })
-      : await prisma.participant.findFirst({ where: { userId: currentUserId, sessionId } });
-
-    if (participant && participant.isFinished) {
-      // Student already submitted — send finished signal so the client shows score,
-      // not the quiz. This prevents retaking after a page refresh.
+      ? await prisma.participant.findFirst({
+          where: { id: participantId, sessionId },
+        })
+      : await prisma.participant.findFirst({
+          where: { userId: currentUserId, sessionId },
+        });
+    if (participant?.isFinished) {
       resumeData = {
         isFinished: true,
         alreadyCompleted: true,
@@ -279,10 +273,8 @@ export async function GET(
         lastQuestionIndex: 0,
         timerEndsAt: null,
       };
-    } else if (participant && !participant.isFinished) {
+    } else if (participant) {
       let startedAt = participant.quizStartedAt;
-
-      // First time this student opens the quiz while session is ACTIVE — stamp the clock
       if (!startedAt) {
         const updated = await prisma.participant.update({
           where: { id: participant.id },
@@ -290,9 +282,7 @@ export async function GET(
         });
         startedAt = updated.quizStartedAt;
       }
-
       const timerState = buildTimerState(startedAt, quizSession.quiz.duration);
-
       resumeData = {
         timeLeft: timerState.timeLeft,
         lastQuestionIndex: participant.lastQuestionIndex,

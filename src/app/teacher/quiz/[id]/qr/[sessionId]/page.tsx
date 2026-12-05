@@ -30,7 +30,7 @@ export default function TeacherSessionQrPage() {
   useEffect(() => {
     async function fetchSession() {
       try {
-        const res = await fetch(`/api/sessions/${sessionId}`);
+        const res = await fetch(`/api/sessions/${sessionId}/summary`);
         if (!res.ok) {
           setSession(null);
           return;

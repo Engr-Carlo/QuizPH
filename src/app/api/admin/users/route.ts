@@ -274,6 +274,10 @@ export async function GET(req: Request) {
     recentActivity,
   });
   await logCompute("/api/admin/users", "admin", performance.now() - t0, session.user.id);
+  response.headers.set(
+    "Cache-Control",
+    "private, max-age=60, stale-while-revalidate=60",
+  );
   return response;
 }
 

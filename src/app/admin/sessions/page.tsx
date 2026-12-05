@@ -113,14 +113,14 @@ export default function AdminSessionsPage() {
 
   useEffect(() => {
     const initialFetch = setTimeout(() => void fetchData(), 0);
-    let interval = setInterval(fetchData, 30_000);
+    let interval = setInterval(fetchData, 60_000);
 
     function onVisibilityChange() {
       if (document.hidden) {
         clearInterval(interval);
       } else {
         fetchData();
-        interval = setInterval(fetchData, 30_000);
+        interval = setInterval(fetchData, 60_000);
       }
     }
 

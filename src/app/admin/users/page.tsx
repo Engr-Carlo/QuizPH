@@ -68,7 +68,7 @@ export default function AdminUsersPage() {
     else { setSortKey(key); setSortDir("asc"); }
   }
 
-  function SortIcon({ col }: { col: string }) {
+  function renderSortIcon(col: string) {
     if (sortKey !== col) return <span className="ml-1 opacity-30">↕</span>;
     return <span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>;
   }
@@ -104,20 +104,21 @@ export default function AdminUsersPage() {
   }, [page, debouncedSearch, userTab, sortKey, sortDir]);
 
   useEffect(() => {
-    fetchData();
-    let interval = setInterval(fetchData, 60_000);
+    const initialFetch = setTimeout(() => void fetchData(), 0);
+    let interval = setInterval(fetchData, 120_000);
 
     function onVisibilityChange() {
       if (document.hidden) {
         clearInterval(interval);
       } else {
         fetchData();
-        interval = setInterval(fetchData, 60_000);
+        interval = setInterval(fetchData, 120_000);
       }
     }
 
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
+      clearTimeout(initialFetch);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
@@ -315,19 +316,19 @@ export default function AdminUsersPage() {
             <thead>
               <tr className="border-b border-border bg-surface text-left text-xs font-semibold uppercase tracking-wide text-muted">
                 <th className="cursor-pointer select-none px-5 py-3 hover:text-foreground" onClick={() => handleSort("name")}>
-                  User <SortIcon col="name" />
+                  User {renderSortIcon("name")}
                 </th>
                 <th className="cursor-pointer select-none px-4 py-3 hover:text-foreground" onClick={() => handleSort("role")}>
-                  Role <SortIcon col="role" />
+                  Role {renderSortIcon("role")}
                 </th>
                 <th className="cursor-pointer select-none px-4 py-3 text-center hover:text-foreground" onClick={() => handleSort("lastSeenAt")}>
-                  Presence <SortIcon col="lastSeenAt" />
+                  Presence {renderSortIcon("lastSeenAt")}
                 </th>
                 <th className="px-4 py-3 text-center">Status</th>
                 <th className="px-4 py-3">University</th>
                 <th className="px-4 py-3 text-center">Workload</th>
                 <th className="cursor-pointer select-none px-4 py-3 hover:text-foreground" onClick={() => handleSort("createdAt")}>
-                  Joined <SortIcon col="createdAt" />
+                  Joined {renderSortIcon("createdAt")}
                 </th>
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>

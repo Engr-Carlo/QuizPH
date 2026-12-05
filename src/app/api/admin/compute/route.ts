@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { flushComputeLogs } from "@/lib/logCompute";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -7,6 +8,8 @@ export async function GET() {
   if (!session?.user || session.user.role !== "SUPER_ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  await flushComputeLogs();
 
   const today = new Date().toISOString().slice(0, 10);
   const since = new Date();

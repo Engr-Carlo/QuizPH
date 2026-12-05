@@ -210,22 +210,47 @@ export default function MonitorPage() {
       }, 3000);
       scheduleFetch();
     });
-    ch.bind("answer-submitted", (data: { participantId: string; score: number }) => {
+    ch.bind("answer-submitted", (data: {
+      participantId: string;
+      score: number;
+      answerCount?: number;
+      newlyAnsweredCount?: number;
+    }) => {
       setSessionData((current) => current ? {
         ...current,
         participants: current.participants.map((participant) =>
           participant.id === data.participantId
-            ? { ...participant, score: data.score, answerCount: participant.answerCount + 1 }
+            ? {
+                ...participant,
+                score: data.score,
+                answerCount: Math.min(
+                  current.quiz.activeQuestionCount,
+                  data.answerCount ??
+                    participant.answerCount + (data.newlyAnsweredCount ?? 1),
+                ),
+              }
             : participant
         ),
       } : current);
     });
-    ch.bind("participant-finished", (data: { participantId: string; score: number }) => {
+    ch.bind("participant-finished", (data: {
+      participantId: string;
+      score: number;
+      answerCount?: number;
+    }) => {
       setSessionData((current) => current ? {
         ...current,
         participants: current.participants.map((participant) =>
           participant.id === data.participantId
-            ? { ...participant, score: data.score, isFinished: true, timeLeft: 0, timerEndsAt: null, finishedAt: new Date().toISOString() }
+            ? {
+                ...participant,
+                score: data.score,
+                answerCount: data.answerCount ?? participant.answerCount,
+                isFinished: true,
+                timeLeft: 0,
+                timerEndsAt: null,
+                finishedAt: new Date().toISOString(),
+              }
             : participant
         ),
       } : current);

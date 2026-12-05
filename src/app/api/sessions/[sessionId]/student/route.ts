@@ -72,6 +72,10 @@ export async function GET(
       isFinished: true,
       lastQuestionIndex: true,
       quizStartedAt: true,
+      answers: {
+        select: { questionId: true, answerText: true },
+        orderBy: { answeredAt: "asc" },
+      },
     },
   });
 
@@ -130,6 +134,7 @@ export async function GET(
       isFinished: participant.isFinished,
       alreadyCompleted: participant.isFinished,
       score: participant.isFinished ? participant.score : null,
+      answers: participant.answers,
     },
   });
 }

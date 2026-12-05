@@ -14,6 +14,9 @@ interface Participant {
   user: { name: string; email: string };
   violations: { type: string; timestamp: string }[];
   answers: { questionId: string; answerText: string; isCorrect: boolean }[];
+  questionIds: string[];
+  activeQuestionCount: number;
+  totalPoints: number;
 }
 
 interface SessionData {
@@ -38,7 +41,7 @@ export default function ResultsPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      const res = await fetch(`/api/sessions/${sessionId}`, { cache: "no-store" });
+      const res = await fetch(`/api/sessions/${sessionId}/results`, { cache: "no-store" });
       if (!res.ok) {
         const payload = await res.json().catch(() => null);
         setFetchError(payload?.error || "Session results could not be loaded.");
@@ -59,7 +62,8 @@ export default function ResultsPage() {
   }, [sessionId]);
 
   useEffect(() => {
-    fetchData();
+    const initialFetch = setTimeout(() => void fetchData(), 0);
+    return () => clearTimeout(initialFetch);
   }, [fetchData]);
 
   if (loading) {
@@ -80,8 +84,6 @@ export default function ResultsPage() {
     );
   }
 
-  const totalQuestions = data.quiz.activeQuestionCount;
-  const totalPoints = data.quiz.questions.reduce((sum, question) => sum + (question.points ?? 1), 0);
   const sorted = [...data.participants].sort((a, b) => b.score - a.score);
 
   function formatCompletionDuration(participant: Participant) {
@@ -118,13 +120,13 @@ export default function ResultsPage() {
       const nameParts = p.user.name.trim().split(/\s+/);
       const firstName = nameParts.length > 0 ? nameParts[0] : "";
       const lastName = nameParts.slice(1).join(" ") || firstName;
-      const accuracy = totalPoints > 0 ? Math.round((p.score / totalPoints) * 100) : 0;
+      const accuracy = p.totalPoints > 0 ? Math.round((p.score / p.totalPoints) * 100) : 0;
       return [
         idx + 1,
         `"${lastName.replace(/"/g, '""')}"`,
         `"${firstName.replace(/"/g, '""')}"`,
         `"${p.user.email.replace(/"/g, '""')}"`,
-        `="${p.score}/${totalPoints}"`,
+        `="${p.score}/${p.totalPoints}"`,
         p.score,
         `"${accuracy}%"`,
         `"${formatCompletionDuration(p)}"`,
@@ -209,11 +211,11 @@ export default function ResultsPage() {
                     <div className="text-xs text-muted">{p.user.email}</div>
                   </td>
                   <td className="text-center px-4 py-3 font-bold">
-                    {p.score}/{totalPoints}
+                    {p.score}/{p.totalPoints}
                   </td>
                   <td className="text-center px-4 py-3">
-                    {totalPoints > 0
-                      ? Math.round((p.score / totalPoints) * 100)
+                    {p.totalPoints > 0
+                      ? Math.round((p.score / p.totalPoints) * 100)
                       : 0}
                     %
                   </td>
@@ -254,7 +256,9 @@ export default function ResultsPage() {
                     <td colSpan={6} className="px-4 pb-4 pt-3">
                       <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Answer Review</p>
                       <div className="grid gap-2">
-                        {data.quiz.questions.map((q, qi) => {
+                        {data.quiz.questions
+                          .filter((question) => p.questionIds.includes(question.id))
+                          .map((q, qi) => {
                           const ans = p.answers.find((a) => a.questionId === q.id);
                           const correctOption = q.options.find((o) => o.isCorrect)?.text;
                           const displayAnswer = ans ? getAnswerDisplayText(ans.answerText, q) : "No answer";

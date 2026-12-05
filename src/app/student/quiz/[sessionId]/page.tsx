@@ -31,6 +31,7 @@ interface SessionData {
     isFinished?: boolean;
     alreadyCompleted?: boolean;
     score?: number | null;
+    answers?: { questionId: string; answerText: string }[];
   } | null;
   quiz: {
     title: string;
@@ -52,6 +53,15 @@ const QUESTION_TYPE_LABELS: Record<string, string> = {
   MATH: "Math Problem",
 };
 
+const ANSWERS_PER_CHECKPOINT = 5;
+const CHECKPOINT_INTERVAL_MS = 15_000;
+
+interface StoredCheckpoint {
+  answers: [string, string][];
+  lastQuestionIndex: number | null;
+  finishRequested?: boolean;
+}
+
 function getTimeLeftFromEndsAt(timerEndsAt: string | null, fallback: number) {
   if (!timerEndsAt) {
     return fallback;
@@ -71,6 +81,7 @@ function StudentQuizContent() {
   const [status, setStatus] = useState<"waiting" | "active" | "finished">("waiting");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const currentIndexRef = useRef(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [perQuestionTimeLeft, setPerQuestionTimeLeft] = useState(0);
@@ -84,15 +95,28 @@ function StudentQuizContent() {
   const timeWarningShownRef = useRef(false);
   const questionsInitializedRef = useRef(false);
   const questionTimerRemainingRef = useRef<Record<string, number>>({});
-  const resumeWriteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingResumeIndexRef = useRef<number | null>(null);
-  const resumeWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingAnswersRef = useRef<Map<string, string>>(new Map());
+  const inFlightAnswersRef = useRef<Map<string, string>>(new Map());
+  const savedAnswersRef = useRef<Map<string, string>>(new Map());
+  const checkpointTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkpointFlushPromiseRef = useRef<Promise<boolean> | null>(null);
+  const checkpointFlushRequestedRef = useRef(false);
+  const pendingFinalizationRef = useRef(false);
+  const checkpointBackoffUntilRef = useRef(0);
+  const submitQuizRef = useRef<() => void>(() => {});
   const focusLostRef = useRef(false); // tracks focus state without stale-closure risk
   const antiCheatEnabledRef = useRef(false); // mirrors sessionData.quiz.antiCheatEnabled as a ref
   const [showTimeWarning, setShowTimeWarning] = useState(false);
   const [focusLost, setFocusLost] = useState(false);
   const [isFullscreenActive, setIsFullscreenActive] = useState(false);
   const [secureModeError, setSecureModeError] = useState<string | null>(null);
+  const [answerSaveError, setAnswerSaveError] = useState<string | null>(null);
+
+  function navigateToQuestion(index: number) {
+    currentIndexRef.current = index;
+    setCurrentIndex(index);
+  }
 
   // iOS (iPhone / iPad) does not support the Fullscreen API at all.
   // In PWA / standalone mode (opened from Add-to-Home-Screen), the browser chrome
@@ -130,6 +154,32 @@ function StudentQuizContent() {
     const lockedRaw = sessionStorage.getItem(`qtimerLocked:${participantId}`);
     if (lockedRaw) {
       try { setLockedQuestionIds(new Set(JSON.parse(lockedRaw))); } catch { /* ignore */ }
+    }
+    const checkpointRaw = sessionStorage.getItem(`answerCheckpoint:${participantId}`);
+    if (checkpointRaw) {
+      try {
+        const stored = JSON.parse(checkpointRaw) as StoredCheckpoint;
+        if (Array.isArray(stored.answers)) {
+          pendingAnswersRef.current = new Map(
+            stored.answers.filter((entry): entry is [string, string] =>
+              Array.isArray(entry) &&
+              typeof entry[0] === "string" &&
+              typeof entry[1] === "string"
+            ),
+          );
+          setAnswers(Object.fromEntries(pendingAnswersRef.current));
+        }
+        if (
+          Number.isInteger(stored.lastQuestionIndex) &&
+          (stored.lastQuestionIndex ?? -1) >= 0
+        ) {
+          pendingResumeIndexRef.current = stored.lastQuestionIndex;
+        }
+        pendingFinalizationRef.current = stored.finishRequested === true;
+      } catch (error) {
+        console.warn("Discarding an invalid local quiz checkpoint", error);
+        sessionStorage.removeItem(`answerCheckpoint:${participantId}`);
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -177,10 +227,25 @@ function StudentQuizContent() {
           }));
           questionsInitializedRef.current = true;
           setQuestions(qs);
+          const serverAnswers = Object.fromEntries(
+            (data.resumeData?.answers ?? []).map((answer) => [
+              answer.questionId,
+              answer.answerText,
+            ]),
+          );
+          for (const [questionId, answerText] of Object.entries(serverAnswers)) {
+            savedAnswersRef.current.set(questionId, answerText);
+          }
+          setAnswers({
+            ...serverAnswers,
+            ...Object.fromEntries(pendingAnswersRef.current),
+          });
 
           // Resume: jump back to where the student left off
-          const resumeIndex = data.resumeData?.lastQuestionIndex ?? 0;
-          setCurrentIndex(Math.min(resumeIndex, qs.length - 1));
+          const resumeIndex = pendingResumeIndexRef.current
+            ?? data.resumeData?.lastQuestionIndex
+            ?? 0;
+          navigateToQuestion(Math.min(resumeIndex, qs.length - 1));
         }
 
         setStatus("active");
@@ -195,8 +260,14 @@ function StudentQuizContent() {
           sessionStorage.setItem(`timerEndsAt:${participantId}`, nextTimerEndsAt);
         }
       } else if (data.status === "ENDED") {
-        hasFinishedRef.current = true;
-        setStatus("finished");
+        if (data.resumeData?.isFinished) {
+          hasFinishedRef.current = true;
+          setAlreadyCompleted(Boolean(data.resumeData.alreadyCompleted));
+          setScore(data.resumeData.score ?? null);
+          setStatus("finished");
+        } else {
+          submitQuizRef.current();
+        }
       }
     }
     setLoading(false);
@@ -212,7 +283,7 @@ function StudentQuizContent() {
     if (!res.ok) return;
 
     const data: Pick<SessionData, "status" | "resumeData"> = await res.json();
-    if (data.status === "ACTIVE" && data.resumeData?.isFinished) {
+    if (data.resumeData?.isFinished) {
       hasFinishedRef.current = true;
       setAlreadyCompleted(Boolean(data.resumeData.alreadyCompleted));
       setScore(data.resumeData.score ?? null);
@@ -220,8 +291,7 @@ function StudentQuizContent() {
       return;
     }
     if (data.status === "ENDED") {
-      hasFinishedRef.current = true;
-      setStatus("finished");
+      submitQuizRef.current();
       return;
     }
     if (data.status !== "ACTIVE" || !data.resumeData) return;
@@ -257,7 +327,7 @@ function StudentQuizContent() {
       if (data.status === "ACTIVE") {
         fetchSession();
       } else if (data.status === "ENDED") {
-        handleSubmitQuiz();
+        submitQuizRef.current();
       }
     });
 
@@ -293,7 +363,7 @@ function StudentQuizContent() {
         setTimeLeft((t) => {
           if (t <= 1) {
             clearInterval(interval);
-            handleSubmitQuiz();
+            submitQuizRef.current();
             return 0;
           }
           return t - 1;
@@ -308,7 +378,7 @@ function StudentQuizContent() {
       setTimeLeft(nextTimeLeft);
 
       if (nextTimeLeft <= 0) {
-        handleSubmitQuiz();
+        submitQuizRef.current();
       }
     };
 
@@ -360,10 +430,10 @@ function StudentQuizContent() {
         });
         if (currentIndex < questions.length - 1) {
           const next = currentIndex + 1;
-          setCurrentIndex(next);
+          navigateToQuestion(next);
           persistQuestionIndex(next);
         } else {
-          handleSubmitQuiz();
+          submitQuizRef.current();
         }
       }
     }, 1000);
@@ -570,45 +640,250 @@ function StudentQuizContent() {
     return () => clearInterval(iv);
   }, [status, sessionData?.quiz.duration]);
 
-  const flushQuestionIndex = useCallback((keepalive = false) => {
-    if (!participantId || pendingResumeIndexRef.current === null) return;
+  const persistCheckpointDraft = useCallback(() => {
+    if (!participantId) return;
 
-    const index = pendingResumeIndexRef.current;
-    pendingResumeIndexRef.current = null;
-    resumeWriteChainRef.current = resumeWriteChainRef.current
-      .catch(() => {})
-      .then(async () => {
-        await fetch(`/api/participants/${participantId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lastQuestionIndex: index }),
-          keepalive,
-        });
-      })
-      .catch(() => {});
+    const draftAnswers = new Map([
+      ...inFlightAnswersRef.current,
+      ...pendingAnswersRef.current,
+    ]);
+    if (
+      draftAnswers.size === 0 &&
+      pendingResumeIndexRef.current === null &&
+      !pendingFinalizationRef.current
+    ) {
+      sessionStorage.removeItem(`answerCheckpoint:${participantId}`);
+      return;
+    }
+
+    const draft: StoredCheckpoint = {
+      answers: [...draftAnswers],
+      lastQuestionIndex: pendingResumeIndexRef.current,
+      finishRequested: pendingFinalizationRef.current,
+    };
+    try {
+      sessionStorage.setItem(
+        `answerCheckpoint:${participantId}`,
+        JSON.stringify(draft),
+      );
+    } catch (error) {
+      console.error("Could not cache the quiz checkpoint", error);
+      setAnswerSaveError(
+        "This browser could not save a local recovery copy. Keep the quiz open until the checkpoint succeeds.",
+      );
+    }
   }, [participantId]);
 
-  // Keep the newest navigation position and write once after rapid clicks settle.
+  const flushCheckpoint = useCallback(async (
+    options: { keepalive?: boolean; finish?: boolean } = {},
+  ) => {
+    if (!participantId) return false;
+
+    if (options.finish) {
+      pendingFinalizationRef.current = true;
+    }
+    checkpointFlushRequestedRef.current = true;
+    persistCheckpointDraft();
+
+    if (checkpointFlushPromiseRef.current) {
+      return checkpointFlushPromiseRef.current;
+    }
+
+    const flushPromise = (async () => {
+      while (true) {
+        checkpointFlushRequestedRef.current = false;
+        const finish = pendingFinalizationRef.current;
+        if (
+          pendingAnswersRef.current.size === 0 &&
+          pendingResumeIndexRef.current === null &&
+          !finish
+        ) {
+          return true;
+        }
+
+        const allPendingAnswers = [...pendingAnswersRef.current.entries()];
+        const batch = finish
+          ? allPendingAnswers
+          : allPendingAnswers.slice(0, ANSWERS_PER_CHECKPOINT);
+        const lastQuestionIndex = pendingResumeIndexRef.current;
+        for (const [questionId, answerText] of batch) {
+          pendingAnswersRef.current.delete(questionId);
+          inFlightAnswersRef.current.set(questionId, answerText);
+        }
+        persistCheckpointDraft();
+
+        let saved = false;
+        try {
+          const res = await fetch("/api/answers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              participantId,
+              answers: batch.map(([questionId, answerText]) => ({
+                questionId,
+                answerText,
+              })),
+              ...(lastQuestionIndex === null ? {} : { lastQuestionIndex }),
+              ...(finish ? { finish: true } : {}),
+            }),
+            keepalive: options.keepalive,
+          });
+          if (!res.ok) {
+            const payload = await res.json().catch(() => null);
+            throw new Error(payload?.error || "Answers could not be saved.");
+          }
+
+          const checkpoint = await res.json() as { score?: number };
+          for (const [questionId, answerText] of batch) {
+            savedAnswersRef.current.set(questionId, answerText);
+          }
+          if (
+            lastQuestionIndex !== null &&
+            pendingResumeIndexRef.current === lastQuestionIndex
+          ) {
+            pendingResumeIndexRef.current = null;
+          }
+          if (finish) {
+            pendingFinalizationRef.current = false;
+            if (typeof checkpoint.score === "number") {
+              setScore(checkpoint.score);
+            }
+          }
+          setAnswerSaveError(null);
+          checkpointBackoffUntilRef.current = 0;
+          saved = true;
+        } catch (error) {
+          for (const [questionId, answerText] of batch) {
+            if (!pendingAnswersRef.current.has(questionId)) {
+              pendingAnswersRef.current.set(questionId, answerText);
+            }
+          }
+          setAnswerSaveError(
+            error instanceof Error ? error.message : "Answers could not be saved.",
+          );
+          checkpointBackoffUntilRef.current = Date.now() + CHECKPOINT_INTERVAL_MS;
+        } finally {
+          for (const [questionId, answerText] of batch) {
+            if (inFlightAnswersRef.current.get(questionId) === answerText) {
+              inFlightAnswersRef.current.delete(questionId);
+            }
+          }
+          persistCheckpointDraft();
+        }
+
+        if (!saved) {
+          if (
+            pendingFinalizationRef.current &&
+            !checkpointTimerRef.current
+          ) {
+            checkpointTimerRef.current = setTimeout(() => {
+              checkpointTimerRef.current = null;
+              submitQuizRef.current();
+            }, CHECKPOINT_INTERVAL_MS);
+          } else if (
+            !checkpointTimerRef.current &&
+            (pendingAnswersRef.current.size > 0 ||
+              pendingResumeIndexRef.current !== null)
+          ) {
+            checkpointTimerRef.current = setTimeout(() => {
+              checkpointTimerRef.current = null;
+              checkpointBackoffUntilRef.current = 0;
+              void flushCheckpoint();
+            }, CHECKPOINT_INTERVAL_MS);
+          }
+          return false;
+        }
+
+        if (finish) return true;
+        if (
+          pendingFinalizationRef.current ||
+          (checkpointFlushRequestedRef.current &&
+            pendingAnswersRef.current.size >= ANSWERS_PER_CHECKPOINT)
+        ) {
+          continue;
+        }
+        if (
+          !checkpointTimerRef.current &&
+          (pendingAnswersRef.current.size > 0 ||
+            pendingResumeIndexRef.current !== null)
+        ) {
+          const delay = pendingAnswersRef.current.size >= ANSWERS_PER_CHECKPOINT
+            ? 0
+            : CHECKPOINT_INTERVAL_MS;
+          checkpointTimerRef.current = setTimeout(() => {
+            checkpointTimerRef.current = null;
+            void flushCheckpoint();
+          }, delay);
+        }
+        return true;
+      }
+    })();
+
+    checkpointFlushPromiseRef.current = flushPromise;
+    try {
+      return await flushPromise;
+    } finally {
+      checkpointFlushPromiseRef.current = null;
+    }
+  }, [participantId, persistCheckpointDraft]);
+
   const persistQuestionIndex = useCallback((index: number) => {
     if (!participantId) return;
 
     pendingResumeIndexRef.current = index;
-    if (resumeWriteTimerRef.current) {
-      clearTimeout(resumeWriteTimerRef.current);
+    persistCheckpointDraft();
+    if (!checkpointTimerRef.current) {
+      checkpointTimerRef.current = setTimeout(() => {
+        checkpointTimerRef.current = null;
+        void flushCheckpoint();
+      }, CHECKPOINT_INTERVAL_MS);
     }
-    resumeWriteTimerRef.current = setTimeout(() => {
-      resumeWriteTimerRef.current = null;
-      flushQuestionIndex();
-    }, 1200);
-  }, [flushQuestionIndex, participantId]);
+  }, [flushCheckpoint, participantId, persistCheckpointDraft]);
+
+  const queueAnswer = useCallback((questionId: string, answerText: string) => {
+    const inFlightAnswer = inFlightAnswersRef.current.get(questionId);
+    if (inFlightAnswer === answerText) {
+      pendingAnswersRef.current.delete(questionId);
+      persistCheckpointDraft();
+      return;
+    }
+    if (
+      savedAnswersRef.current.get(questionId) === answerText &&
+      !inFlightAnswer
+    ) {
+      pendingAnswersRef.current.delete(questionId);
+      persistCheckpointDraft();
+      return;
+    }
+
+    pendingAnswersRef.current.set(questionId, answerText);
+    persistCheckpointDraft();
+    setAnswerSaveError(null);
+    if (Date.now() < checkpointBackoffUntilRef.current) {
+      return;
+    }
+    if (pendingAnswersRef.current.size >= ANSWERS_PER_CHECKPOINT) {
+      if (checkpointTimerRef.current) {
+        clearTimeout(checkpointTimerRef.current);
+        checkpointTimerRef.current = null;
+      }
+      void flushCheckpoint();
+    } else if (!checkpointTimerRef.current) {
+      checkpointTimerRef.current = setTimeout(() => {
+        checkpointTimerRef.current = null;
+        checkpointBackoffUntilRef.current = 0;
+        void flushCheckpoint();
+      }, CHECKPOINT_INTERVAL_MS);
+    }
+  }, [flushCheckpoint, persistCheckpointDraft]);
 
   useEffect(() => {
     const flushOnExit = () => {
-      if (resumeWriteTimerRef.current) {
-        clearTimeout(resumeWriteTimerRef.current);
-        resumeWriteTimerRef.current = null;
+      if (checkpointTimerRef.current) {
+        clearTimeout(checkpointTimerRef.current);
+        checkpointTimerRef.current = null;
       }
-      flushQuestionIndex(true);
+      void flushCheckpoint({ keepalive: true });
     };
     const flushOnHide = () => {
       if (document.hidden) flushOnExit();
@@ -619,23 +894,41 @@ function StudentQuizContent() {
     return () => {
       window.removeEventListener("pagehide", flushOnExit);
       document.removeEventListener("visibilitychange", flushOnHide);
-      if (resumeWriteTimerRef.current) {
-        clearTimeout(resumeWriteTimerRef.current);
-        resumeWriteTimerRef.current = null;
+      if (checkpointTimerRef.current) {
+        clearTimeout(checkpointTimerRef.current);
+        checkpointTimerRef.current = null;
       }
-      flushQuestionIndex(true);
+      void flushCheckpoint({ keepalive: true });
     };
-  }, [flushQuestionIndex]);
+  }, [flushCheckpoint]);
+
+  useEffect(() => {
+    if (
+      status !== "active" ||
+      checkpointTimerRef.current ||
+      (pendingAnswersRef.current.size === 0 &&
+        pendingResumeIndexRef.current === null)
+    ) {
+      return;
+    }
+
+    checkpointTimerRef.current = setTimeout(() => {
+      checkpointTimerRef.current = null;
+      void flushCheckpoint();
+    }, CHECKPOINT_INTERVAL_MS);
+    return () => {
+      if (checkpointTimerRef.current) {
+        clearTimeout(checkpointTimerRef.current);
+        checkpointTimerRef.current = null;
+      }
+    };
+  }, [flushCheckpoint, status]);
 
   // Handle answer selection
-  async function handleAnswer(questionId: string, answerText: string) {
+  function handleAnswer(questionId: string, answerText: string) {
+    if (hasFinishedRef.current) return;
     setAnswers((prev) => ({ ...prev, [questionId]: answerText }));
-
-    await fetch("/api/answers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ participantId, questionId, answerText }),
-    });
+    queueAnswer(questionId, answerText);
   }
 
   async function persistCurrentAnswer(question: Question | undefined) {
@@ -643,15 +936,27 @@ function StudentQuizContent() {
     const rawAnswer = answers[question.id];
     const answerText = question.type === "SHORT_ANSWER" ? rawAnswer?.trim() : rawAnswer;
     if (!answerText) return;
-    await handleAnswer(question.id, answerText);
+    queueAnswer(question.id, answerText);
   }
 
   // Submit quiz
-  async function handleSubmitQuiz() {
+  const handleSubmitQuiz = useCallback(async () => {
     if (isSubmittingRef.current || hasFinishedRef.current) return;
     isSubmittingRef.current = true;
     hasFinishedRef.current = true;
-    flushQuestionIndex(true);
+    pendingFinalizationRef.current = true;
+    persistQuestionIndex(currentIndexRef.current);
+    persistCheckpointDraft();
+    if (checkpointTimerRef.current) {
+      clearTimeout(checkpointTimerRef.current);
+      checkpointTimerRef.current = null;
+    }
+    const answersSaved = await flushCheckpoint({ finish: true });
+    if (!answersSaved) {
+      hasFinishedRef.current = false;
+      isSubmittingRef.current = false;
+      return;
+    }
 
     // Clean up persisted timer data from sessionStorage
     if (participantId) {
@@ -663,21 +968,7 @@ function StudentQuizContent() {
       keysToRemove.forEach((k) => sessionStorage.removeItem(k));
       sessionStorage.removeItem(`timerEndsAt:${participantId}`);
       sessionStorage.removeItem(`qtimerLocked:${participantId}`);
-    }
-
-    try {
-      const res = await fetch("/api/answers/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ participantId }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setScore(data.score);
-      }
-    } catch {
-      // Ignore
+      sessionStorage.removeItem(`answerCheckpoint:${participantId}`);
     }
 
     // Exit fullscreen
@@ -686,7 +977,27 @@ function StudentQuizContent() {
     }
 
     setStatus("finished");
-  }
+  }, [flushCheckpoint, participantId, persistCheckpointDraft, persistQuestionIndex]);
+
+  useEffect(() => {
+    submitQuizRef.current = () => {
+      void handleSubmitQuiz();
+    };
+    return () => {
+      submitQuizRef.current = () => {};
+    };
+  }, [handleSubmitQuiz]);
+
+  useEffect(() => {
+    if (
+      pendingFinalizationRef.current &&
+      sessionData &&
+      status !== "finished" &&
+      !isSubmittingRef.current
+    ) {
+      submitQuizRef.current();
+    }
+  }, [sessionData, status]);
 
   async function enterSecureMode() {
     setSecureModeError(null);
@@ -1154,6 +1465,11 @@ function StudentQuizContent() {
         )}
 
         <main className={`mt-4 grid flex-1 gap-4 ${allowSkip ? "lg:grid-cols-[minmax(0,1fr)_280px]" : ""} lg:items-start`}>
+          {answerSaveError && (
+            <div className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm font-medium text-danger lg:col-span-full">
+              {answerSaveError} Your latest answers remain queued for retry.
+            </div>
+          )}
           <section className="rounded-[30px] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(15,23,42,0.08)] backdrop-blur sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
@@ -1177,19 +1493,14 @@ function StudentQuizContent() {
                 <label className="mb-2 block text-sm font-bold text-foreground">Your answer</label>
                 <textarea
                   value={currentAnswer}
-                  onChange={(e) =>
-                    setAnswers((prev) => ({
-                      ...prev,
-                      [currentQuestion.id]: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => handleAnswer(currentQuestion.id, e.target.value)}
                   onKeyDown={async (e) => {
                     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                       e.preventDefault();
                       await persistCurrentAnswer(currentQuestion);
                       if (canGoNext) {
                         const newIdx = currentIndex + 1;
-                        setCurrentIndex(newIdx);
+                        navigateToQuestion(newIdx);
                         persistQuestionIndex(newIdx);
                       } else {
                         handleSubmitQuiz();
@@ -1210,19 +1521,14 @@ function StudentQuizContent() {
                     type="text"
                     inputMode="decimal"
                     value={currentAnswer}
-                    onChange={(e) =>
-                      setAnswers((prev) => ({
-                        ...prev,
-                        [currentQuestion.id]: e.target.value,
-                      }))
-                    }
+                    onChange={(e) => handleAnswer(currentQuestion.id, e.target.value)}
                     onKeyDown={async (e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         await persistCurrentAnswer(currentQuestion);
                         if (canGoNext) {
                           const newIdx = currentIndex + 1;
-                          setCurrentIndex(newIdx);
+                          navigateToQuestion(newIdx);
                           persistQuestionIndex(newIdx);
                         } else {
                           handleSubmitQuiz();
@@ -1292,7 +1598,7 @@ function StudentQuizContent() {
                       onClick={async () => {
                         if (isLocked) return;
                         await persistCurrentAnswer(currentQuestion);
-                        setCurrentIndex(idx);
+                        navigateToQuestion(idx);
                         persistQuestionIndex(idx);
                       }}
                       disabled={isLocked}
@@ -1342,7 +1648,7 @@ function StudentQuizContent() {
               onClick={async () => {
                 await persistCurrentAnswer(currentQuestion);
                 const newIdx = Math.max(0, currentIndex - 1);
-                setCurrentIndex(newIdx);
+                navigateToQuestion(newIdx);
                 persistQuestionIndex(newIdx);
               }}
               disabled={!canGoPrev}
@@ -1363,7 +1669,7 @@ function StudentQuizContent() {
                 onClick={async () => {
                   await persistCurrentAnswer(currentQuestion);
                   const newIdx = currentIndex + 1;
-                  setCurrentIndex(newIdx);
+                  navigateToQuestion(newIdx);
                   persistQuestionIndex(newIdx);
                 }}
                 disabled={!allowSkip && !currentAnswer.trim()}

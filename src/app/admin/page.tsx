@@ -288,26 +288,27 @@ export default function AdminDashboard() {
   const [showOnlineUsers, setShowOnlineUsers] = useState(false);
 
   async function fetchData() {
-    const res = await fetch("/api/admin/users", { cache: "no-store" });
+    const res = await fetch("/api/admin/users");
     if (res.ok) setData(await res.json());
     setLoading(false);
   }
 
   useEffect(() => {
-    fetchData();
-    let interval = setInterval(fetchData, 60_000);
+    const initialFetch = setTimeout(() => void fetchData(), 0);
+    let interval = setInterval(fetchData, 120_000);
 
     function onVisibilityChange() {
       if (document.hidden) {
         clearInterval(interval);
       } else {
         fetchData();
-        interval = setInterval(fetchData, 60_000);
+        interval = setInterval(fetchData, 120_000);
       }
     }
 
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
+      clearTimeout(initialFetch);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
