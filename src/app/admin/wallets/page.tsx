@@ -50,6 +50,8 @@ export default function AdminWalletsPage() {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [eligibility, setEligibility] = useState("ALL");
+  const [setupNeeded, setSetupNeeded] = useState(false);
+  const [settingUp, setSettingUp] = useState(false);
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
@@ -60,6 +62,7 @@ export default function AdminWalletsPage() {
     });
     const payload = await res.json().catch(() => null);
     if (!res.ok) {
+      setSetupNeeded(payload?.code === "WALLET_SCHEMA_MISSING");
       setError(payload?.error || "Wallets could not be loaded.");
       setLoading(false);
       return;
@@ -102,6 +105,25 @@ export default function AdminWalletsPage() {
     setGranting(false);
   }
 
+  async function setupWalletDatabase() {
+    setSettingUp(true);
+    setError("");
+    setNotice("");
+    const res = await fetch("/api/admin/wallets/setup", {
+      method: "POST",
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      setError(payload?.error || "Wallet database setup failed.");
+      setSettingUp(false);
+      return;
+    }
+    setSetupNeeded(false);
+    setNotice("Wallet database schema is ready.");
+    await load();
+    setSettingUp(false);
+  }
+
   const totalAvailableCentavos = useMemo(
     () => (data?.teachers ?? []).reduce(
       (total, teacher) => total + teacher.availableCentavos,
@@ -133,6 +155,21 @@ export default function AdminWalletsPage() {
         {error && (
           <div className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger">
             {error}
+          </div>
+        )}
+        {setupNeeded && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/8 px-4 py-3">
+            <p className="text-sm text-warning">
+              The database does not contain the wallet schema yet.
+            </p>
+            <button
+              type="button"
+              onClick={setupWalletDatabase}
+              disabled={settingUp}
+              className="rounded-lg bg-warning px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {settingUp ? "Setting up…" : "Set up wallet database"}
+            </button>
           </div>
         )}
         {notice && (

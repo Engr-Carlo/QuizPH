@@ -32,7 +32,9 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const search = url.searchParams.get("search")?.trim() ?? "";
   const eligibleFilter = url.searchParams.get("eligibility") ?? "ALL";
-  const teachers = await prisma.user.findMany({
+  let teachers;
+  try {
+    teachers = await prisma.user.findMany({
     where: { role: "TEACHER" },
     select: {
       id: true,
@@ -59,7 +61,28 @@ export async function GET(req: Request) {
     },
     orderBy: { name: "asc" },
     take: 500,
-  });
+    });
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : "";
+    if (code === "P2021" || code === "P2022") {
+      return NextResponse.json(
+        {
+          error:
+            "Wallet database tables or columns are missing. Run the admin wallet setup, then reload.",
+          code: "WALLET_SCHEMA_MISSING",
+        },
+        { status: 503 },
+      );
+    }
+    console.error("Failed to load admin wallets", error);
+    return NextResponse.json(
+      { error: "Wallets could not be loaded." },
+      { status: 500 },
+    );
+  }
 
   const mappedRows = teachers
     .map((teacher: (typeof teachers)[number]) => {
@@ -185,17 +208,35 @@ export async function POST(req: Request) {
   let totalGrantedCentavos = 0;
   let cappedCount = 0;
 
-  for (const teacher of teachers) {
-    const entitlement = await getTeacherEntitlement(teacher.id);
-    if (!entitlement.eligible) continue;
-    eligibleCount += 1;
-    const result = await ensureMonthlyTeacherCredit(teacher.id);
-    if (result.grantAmountCentavos > 0) {
-      grantedCount += 1;
-      totalGrantedCentavos += result.grantAmountCentavos;
-    } else {
-      cappedCount += 1;
+  try {
+    for (const teacher of teachers) {
+      const entitlement = await getTeacherEntitlement(teacher.id);
+      if (!entitlement.eligible) continue;
+      eligibleCount += 1;
+      const result = await ensureMonthlyTeacherCredit(teacher.id);
+      if (result.grantAmountCentavos > 0) {
+        grantedCount += 1;
+        totalGrantedCentavos += result.grantAmountCentavos;
+      } else {
+        cappedCount += 1;
+      }
     }
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : "";
+    if (code === "P2021" || code === "P2022") {
+      return NextResponse.json(
+        {
+          error:
+            "Wallet database tables or columns are missing. Run wallet setup first.",
+          code: "WALLET_SCHEMA_MISSING",
+        },
+        { status: 503 },
+      );
+    }
+    throw error;
   }
 
   return NextResponse.json({
