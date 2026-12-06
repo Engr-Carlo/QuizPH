@@ -163,6 +163,7 @@ const adminNav: NavItem[] = [
   { href: "/admin/users", label: "Users", icon: IconUsers, matchPrefix: true },
   { href: "/admin/quizzes", label: "Quizzes", icon: IconClipboard, matchPrefix: true },
   { href: "/admin/sessions", label: "Sessions", icon: IconPlay, matchPrefix: true },
+  { href: "/admin/wallets", label: "Wallets", icon: IconWallet, matchPrefix: true },
   { href: "/admin/violations", label: "Violations", icon: IconShield, matchPrefix: true },
   { href: "/admin/bug-reports", label: "Bug Reports", icon: IconAlertTriangle, matchPrefix: true },
   { href: "/admin/patch-notes", label: "Patch Notes", icon: IconMegaphone, matchPrefix: true },
