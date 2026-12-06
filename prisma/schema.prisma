@@ -2,6 +2,23 @@ generator client {
   provider = "prisma-client-js"
 }
 
+enum WalletTransactionType {
+  MONTHLY_CREDIT
+  SESSION_RESERVATION
+  SESSION_RESERVATION_INCREASE
+  SESSION_CHARGE
+  SESSION_RELEASE
+  ADMIN_ADJUSTMENT
+  PAID_CREDIT
+}
+
+enum SessionBillingStatus {
+  NONE
+  RESERVED
+  SETTLED
+  RELEASED
+}
+
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
@@ -85,16 +102,17 @@ model User {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  quizzes           Quiz[]
-  participants      Participant[]
-  universities      UserUniversity[]
-  verificationCodes EmailVerificationCode[]
+  quizzes             Quiz[]
+  participants        Participant[]
+  universities        UserUniversity[]
+  verificationCodes   EmailVerificationCode[]
   passwordResetTokens PasswordResetToken[]
-  patchNoteReads    PatchNoteRead[]
-  bugReports        BugReport[]
-  bugReportMessages  BugReportMessage[]
-  routeLogUsers     RouteLogUser[]
-  videoViews        VideoView[]
+  patchNoteReads      PatchNoteRead[]
+  bugReports          BugReport[]
+  bugReportMessages   BugReportMessage[]
+  routeLogUsers       RouteLogUser[]
+  videoViews          VideoView[]
+  wallet              TeacherWallet?
 
   @@index([lastSeenAt])
 }
@@ -109,13 +127,13 @@ model University {
 }
 
 model UserUniversity {
-  id         String   @id @default(cuid())
-  userId     String
+  id           String   @id @default(cuid())
+  userId       String
   universityId String
-  isPrimary  Boolean  @default(false)
-  isVerified Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  isPrimary    Boolean  @default(false)
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
@@ -126,11 +144,11 @@ model UserUniversity {
 }
 
 model EmailVerificationCode {
-  id        String   @id @default(cuid())
-  codeHash  String
-  expiresAt DateTime
+  id         String    @id @default(cuid())
+  codeHash   String
+  expiresAt  DateTime
   consumedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -141,14 +159,14 @@ model EmailVerificationCode {
 }
 
 model PasswordResetToken {
-  id        String   @id @default(cuid())
-  tokenHash String
-  expiresAt DateTime
+  id         String    @id @default(cuid())
+  tokenHash  String
+  expiresAt  DateTime
   consumedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([tokenHash])
@@ -156,20 +174,20 @@ model PasswordResetToken {
 }
 
 model Quiz {
-  id                 String    @id @default(cuid())
-  title              String
-  description        String?
-  timerType          TimerType @default(PER_QUIZ)
-  duration           Int       @default(300) // seconds
+  id                    String                @id @default(cuid())
+  title                 String
+  description           String?
+  timerType             TimerType             @default(PER_QUIZ)
+  duration              Int                   @default(300) // seconds
   questionSelectionMode QuestionSelectionMode @default(ALL)
-  randomQuestionScope RandomQuestionScope @default(SESSION)
-  questionDrawCount  Int?
-  randomizeQuestions Boolean   @default(false)
-  randomizeAnswers   Boolean   @default(false)
-  antiCheatEnabled   Boolean   @default(false)
-  allowSkip          Boolean   @default(true)
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  randomQuestionScope   RandomQuestionScope   @default(SESSION)
+  questionDrawCount     Int?
+  randomizeQuestions    Boolean               @default(false)
+  randomizeAnswers      Boolean               @default(false)
+  antiCheatEnabled      Boolean               @default(false)
+  allowSkip             Boolean               @default(true)
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
 
   teacherId String
   teacher   User   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
@@ -211,22 +229,35 @@ model Option {
 }
 
 model QuizSession {
-  id        String        @id @default(cuid())
-  code      String        @unique
-  status    SessionStatus @default(WAITING)
-  startedAt DateTime?
-  endedAt   DateTime?
+  id         String        @id @default(cuid())
+  code       String        @unique
+  status     SessionStatus @default(WAITING)
+  startedAt  DateTime?
+  endedAt    DateTime?
   archivedAt DateTime?
-  createdAt DateTime      @default(now())
+  createdAt  DateTime      @default(now())
 
   quizId String
   quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  premiumAntiCheatEnabled           Boolean              @default(false)
+  billingStatus                     SessionBillingStatus @default(NONE)
+  billingPricingVersion             String?
+  billingQuestionCount              Int                  @default(0)
+  billingParticipantDurationSeconds Int                  @default(0)
+  billingDurationSeconds            Int                  @default(0)
+  reservedCentavos                  Int                  @default(0)
+  chargedCentavos                   Int                  @default(0)
+  billedParticipantCount            Int                  @default(0)
+  billedElapsedMinutes              Int                  @default(0)
+  billedAt                          DateTime?
 
   participants Participant[]
   violations   ViolationLog[]
 
   @@index([createdAt])
   @@index([status, createdAt])
+  @@index([billingStatus])
 }
 
 model Participant {
@@ -249,6 +280,56 @@ model Participant {
 
   @@unique([sessionId, userId])
   @@index([userId, sessionId])
+}
+
+model TeacherWallet {
+  id                  String   @id @default(cuid())
+  freeBalanceCentavos Int      @default(0)
+  paidBalanceCentavos Int      @default(0)
+  reservedCentavos    Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  transactions  WalletTransaction[]
+  monthlyGrants WalletMonthlyGrant[]
+}
+
+model WalletTransaction {
+  id               String                @id @default(cuid())
+  type             WalletTransactionType
+  amountCentavos   Int
+  freeDelta        Int                   @default(0)
+  paidDelta        Int                   @default(0)
+  reservedDelta    Int                   @default(0)
+  description      String
+  sessionId        String?
+  idempotencyKey   String                @unique
+  freeBalanceAfter Int
+  paidBalanceAfter Int
+  reservedAfter    Int
+  createdAt        DateTime              @default(now())
+
+  walletId String
+  wallet   TeacherWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, createdAt])
+  @@index([sessionId])
+}
+
+model WalletMonthlyGrant {
+  id             String   @id @default(cuid())
+  monthKey       String
+  amountCentavos Int
+  createdAt      DateTime @default(now())
+
+  walletId String
+  wallet   TeacherWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@unique([walletId, monthKey])
+  @@index([monthKey])
 }
 
 model Answer {
@@ -300,8 +381,8 @@ model PatchNote {
 }
 
 model PatchNoteRead {
-  id      String   @id @default(cuid())
-  readAt  DateTime @default(now())
+  id     String   @id @default(cuid())
+  readAt DateTime @default(now())
 
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -314,22 +395,22 @@ model PatchNoteRead {
 }
 
 model BugReport {
-  id               String            @id @default(cuid())
-  title            String
-  category         BugReportCategory @default(BUG)
-  description      String
-  expectedBehavior String?
-  steps            String?
+  id                String            @id @default(cuid())
+  title             String
+  category          BugReportCategory @default(BUG)
+  description       String
+  expectedBehavior  String?
+  steps             String?
   screenshotDataUrl String?
   screenshotName    String?
-  status           BugReportStatus   @default(OPEN)
-  adminNote        String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  resolvedAt       DateTime?
+  status            BugReportStatus   @default(OPEN)
+  adminNote         String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  resolvedAt        DateTime?
 
-  userId  String
-  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages BugReportMessage[]
 
   @@index([userId])
@@ -338,17 +419,17 @@ model BugReport {
 }
 
 model BugReportMessage {
-  id          String                   @id @default(cuid())
-  content     String
-  sender      BugReportMessageSender   @default(USER)
-  createdAt   DateTime                 @default(now())
-  updatedAt   DateTime                 @updatedAt
+  id        String                 @id @default(cuid())
+  content   String
+  sender    BugReportMessageSender @default(USER)
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
 
   bugReportId String
   bugReport   BugReport @relation(fields: [bugReportId], references: [id], onDelete: Cascade)
 
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([bugReportId, createdAt])
   @@index([userId])
@@ -360,9 +441,9 @@ model RouteLog {
   date     String // "2026-04-25" ISO date bucket
   route    String // e.g. "/api/admin/users"
   category String // "admin" | "session" | "quiz" | "patch-note" | "auth" | "other"
-  count    Int    @default(0)  // total calls today
-  totalMs  Int    @default(0)  // sum of response times in ms
-  peakMs   Int    @default(0)  // slowest single call today
+  count    Int    @default(0) // total calls today
+  totalMs  Int    @default(0) // sum of response times in ms
+  peakMs   Int    @default(0) // slowest single call today
 
   @@unique([date, route])
   @@index([date])
@@ -370,22 +451,22 @@ model RouteLog {
 
 // Tracks which user triggered compute per route per day
 model RateLimitEvent {
-  id          String   @id @default(cuid())
-  date        String
-  route       String
-  mode        String
-  count       Int      @default(1)
-  lastSeenAt  DateTime @default(now())
+  id         String   @id @default(cuid())
+  date       String
+  route      String
+  mode       String
+  count      Int      @default(1)
+  lastSeenAt DateTime @default(now())
 
   @@unique([date, route, mode])
   @@index([date])
 }
 
 model RouteLogUser {
-  id     String @id @default(cuid())
-  date   String // "2026-04-25"
-  route  String
-  count  Int    @default(0)
+  id    String @id @default(cuid())
+  date  String // "2026-04-25"
+  route String
+  count Int    @default(0)
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -395,12 +476,12 @@ model RouteLogUser {
 }
 
 model VideoView {
-  id            String   @id @default(cuid())
-  videoId       String
-  userId        String
-  loginNonce    String
-  watchedSeconds Int     @default(0)
-  viewedAt      DateTime @default(now())
+  id             String   @id @default(cuid())
+  videoId        String
+  userId         String
+  loginNonce     String
+  watchedSeconds Int      @default(0)
+  viewedAt       DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

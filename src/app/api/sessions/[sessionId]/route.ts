@@ -3,6 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher-server";
 import { getQuizActiveQuestionCount, selectQuestionsForSession } from "@/lib/utils";
 import { touchUserActivity } from "@/lib/touch-user-activity";
+import {
+  endQuizSessionWithBilling,
+  SessionBillingError,
+  startQuizSessionWithBilling,
+} from "@/lib/premium-session-billing";
+import { WalletInsufficientCreditError } from "@/lib/teacher-wallet";
 import { NextResponse } from "next/server";
 
 function buildTimerState(startedAt: Date | null, durationSeconds: number) {
@@ -31,7 +37,7 @@ export async function PATCH(
 
   const { sessionId } = await params;
   const body = await req.json();
-  const { status, archived } = body;
+  const { status, archived, basicMode } = body;
 
   if (typeof archived !== "boolean" && !["ACTIVE", "ENDED"].includes(status)) {
     return NextResponse.json({ error: "Invalid session update" }, { status: 400 });
@@ -59,15 +65,45 @@ export async function PATCH(
     return NextResponse.json(updated);
   }
 
-  const updated = await prisma.quizSession.update({
-    where: { id: sessionId },
-    data: {
-      status,
-      archivedAt: status === "ACTIVE" ? null : quizSession.archivedAt,
-      ...(status === "ACTIVE" ? { startedAt: new Date() } : {}),
-      ...(status === "ENDED" ? { endedAt: new Date() } : {}),
-    },
-  });
+  let updated;
+  try {
+    updated = status === "ACTIVE"
+      ? await startQuizSessionWithBilling(sessionId, {
+          basicMode: basicMode === true,
+        })
+      : await endQuizSessionWithBilling(sessionId);
+  } catch (error) {
+    if (error instanceof WalletInsufficientCreditError) {
+      return NextResponse.json({
+        error: error.message,
+        code: "INSUFFICIENT_CREDITS",
+        requiredCentavos: error.requiredCentavos,
+        availableCentavos: error.availableCentavos,
+      }, { status: 402 });
+    }
+    if (error instanceof SessionBillingError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2034"
+    ) {
+      return NextResponse.json(
+        { error: "The session changed while updating it. Please retry." },
+        { status: 409 },
+      );
+    }
+    console.error("Failed to update billed quiz session", error);
+    return NextResponse.json(
+      { error: "Failed to update quiz session" },
+      { status: 500 },
+    );
+  }
 
   // Notify all participants via Pusher
   await pusherServer.trigger(`session-${sessionId}`, "session-status", {

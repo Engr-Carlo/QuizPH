@@ -49,6 +49,12 @@ interface TeacherStats {
   }[];
 }
 
+interface WalletSummary {
+  availableCentavos: number;
+  reservedCentavos: number;
+  entitlement: { eligible: boolean; reason: string | null };
+}
+
 const BAND_COLORS = ["var(--success)", "var(--primary)", "var(--warning)", "var(--danger)"];
 
 const STATUS_META: Record<TeacherStats["recentSessions"][number]["status"], { label: string; tone: Tone }> = {
@@ -75,6 +81,7 @@ export default function TeacherDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [metric, setMetric] = useState<"participants" | "sessions">("participants");
+  const [wallet, setWallet] = useState<WalletSummary | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -100,6 +107,11 @@ export default function TeacherDashboard() {
       setLoading(false);
     }
     load();
+    void fetch("/api/teacher/wallet", { cache: "no-store" })
+      .then(async (res) => {
+        if (res.ok) setWallet(await res.json());
+      })
+      .catch(() => {});
   }, []);
 
   const firstName = session?.user?.name?.split(" ")[0] || "Teacher";
@@ -140,7 +152,7 @@ export default function TeacherDashboard() {
           <div className="rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">{error}</div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <StatCard
             label="Quizzes"
             value={dash(totals?.quizzes)}
@@ -174,6 +186,19 @@ export default function TeacherDashboard() {
             }
             icon={<IconTarget />}
             tone="success"
+          />
+          <StatCard
+            label="QuizPH credits"
+            value={wallet ? `₱${(wallet.availableCentavos / 100).toFixed(2)}` : "–"}
+            hint={
+              wallet
+                ? wallet.entitlement.eligible
+                  ? `${wallet.reservedCentavos > 0 ? `₱${(wallet.reservedCentavos / 100).toFixed(2)} reserved · ` : ""}Virtual credits`
+                  : wallet.entitlement.reason ?? "Not eligible for monthly credits"
+                : "Loading wallet…"
+            }
+            icon={<IconWalletStat />}
+            tone="warning"
           />
         </div>
 
@@ -253,5 +278,14 @@ export default function TeacherDashboard() {
         </div>
       </div>
     </DashboardLayout>
+  );
+}
+
+function IconWalletStat() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 7V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v10H5a3 3 0 0 1-3-3V7" />
+      <path d="M16 14h2" />
+    </svg>
   );
 }

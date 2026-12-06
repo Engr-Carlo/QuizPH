@@ -1,6 +1,11 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import {
+  QuizEditLockedError,
+  QuizQuestionMismatchError,
+  withQuizEditLock,
+} from "@/lib/quiz-edit-guard";
 
 export async function PUT(
   req: Request,
@@ -19,10 +24,17 @@ export async function PUT(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  try {
+    const result = await withQuizEditLock(quizId, async (transaction) => {
+      const ownedQuestion = await transaction.question.findFirst({
+        where: { id: questionId, quizId },
+        select: { id: true },
+      });
+      if (!ownedQuestion) throw new QuizQuestionMismatchError();
   // Snapshot old options before deleting — needed to map stored answerText (old option IDs) → text
-  const oldOptions = await prisma.option.findMany({ where: { questionId } });
+  const oldOptions = await transaction.option.findMany({ where: { questionId } });
   const oldIdToText = new Map(oldOptions.map((o: (typeof oldOptions)[number]) => [o.id, o.text]));
-  const previousQuestion = await prisma.question.findUnique({
+  const previousQuestion = await transaction.question.findUnique({
     where: { id: questionId },
     select: { points: true },
   });
@@ -33,9 +45,8 @@ export async function PUT(
     : 1;
 
   // Delete old options and recreate + update question inside one transaction
-  const [, updated] = await prisma.$transaction([
-    prisma.option.deleteMany({ where: { questionId } }),
-    prisma.question.update({
+  await transaction.option.deleteMany({ where: { questionId } });
+  const updated = await transaction.question.update({
       where: { id: questionId },
       data: {
         type: body.type,
@@ -53,15 +64,14 @@ export async function PUT(
         },
       },
       include: { options: true },
-    }),
-  ]);
+    });
 
   // ── Re-grade existing answers ───────────────────────────────────────────
   // Find the new correct option
   const newCorrectOption = updated.options.find((o: (typeof updated.options)[number]) => o.isCorrect);
 
   // All answers ever submitted for this question (across all sessions)
-  const existingAnswers = await prisma.answer.findMany({
+  const existingAnswers = await transaction.answer.findMany({
     where: { questionId },
   });
 
@@ -119,8 +129,8 @@ export async function PUT(
 
     if (changes.length > 0) {
       // Batch answer updates: 2 updateMany ops instead of N individual updates
-      const nowCorrectIds = changes.filter((c) => c.delta === 1).map((c) => c.answerId);
-      const nowIncorrectIds = changes.filter((c) => c.delta === -1).map((c) => c.answerId);
+      const nowCorrectIds = changes.filter((c) => c.delta > 0).map((c) => c.answerId);
+      const nowIncorrectIds = changes.filter((c) => c.delta < 0).map((c) => c.answerId);
 
       // Group score deltas by participant — 1 update per participant instead of N
       const scoreDeltas = new Map<string, number>();
@@ -128,24 +138,42 @@ export async function PUT(
         scoreDeltas.set(c.participantId, (scoreDeltas.get(c.participantId) ?? 0) + c.delta);
       }
 
-      await prisma.$transaction([
-        ...(nowCorrectIds.length > 0
-          ? [prisma.answer.updateMany({ where: { id: { in: nowCorrectIds } }, data: { isCorrect: true } })]
-          : []),
-        ...(nowIncorrectIds.length > 0
-          ? [prisma.answer.updateMany({ where: { id: { in: nowIncorrectIds } }, data: { isCorrect: false } })]
-          : []),
-        ...Array.from(scoreDeltas.entries()).map(([pid, delta]) =>
-          prisma.participant.update({ where: { id: pid }, data: { score: { increment: delta } } })
-        ),
-      ]);
+      if (nowCorrectIds.length > 0) {
+        await transaction.answer.updateMany({
+          where: { id: { in: nowCorrectIds } },
+          data: { isCorrect: true },
+        });
+      }
+      if (nowIncorrectIds.length > 0) {
+        await transaction.answer.updateMany({
+          where: { id: { in: nowIncorrectIds } },
+          data: { isCorrect: false },
+        });
+      }
+      for (const [pid, delta] of scoreDeltas.entries()) {
+        await transaction.participant.update({
+          where: { id: pid },
+          data: { score: { increment: delta } },
+        });
+      }
     }
   }
 
-  return NextResponse.json({
-    ...updated,
-    regraded: existingAnswers.length,
-  });
+      return {
+        ...updated,
+        regraded: existingAnswers.length,
+      };
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    if (error instanceof QuizEditLockedError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    if (error instanceof QuizQuestionMismatchError) {
+      return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    throw error;
+  }
 }
 
 export async function DELETE(
@@ -164,7 +192,26 @@ export async function DELETE(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await prisma.question.delete({ where: { id: questionId } });
-
-  return NextResponse.json({ message: "Deleted" });
+  try {
+    await withQuizEditLock(
+      quizId,
+      async (transaction) => {
+        const ownedQuestion = await transaction.question.findFirst({
+          where: { id: questionId, quizId },
+          select: { id: true },
+        });
+        if (!ownedQuestion) throw new QuizQuestionMismatchError();
+        return transaction.question.delete({ where: { id: questionId } });
+      },
+    );
+    return NextResponse.json({ message: "Deleted" });
+  } catch (error) {
+    if (error instanceof QuizEditLockedError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    if (error instanceof QuizQuestionMismatchError) {
+      return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    throw error;
+  }
 }

@@ -137,6 +137,15 @@ function IconBell() {
   );
 }
 
+function IconWallet() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 7V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v10H5a3 3 0 0 1-3-3V7" />
+      <path d="M16 14h2" />
+    </svg>
+  );
+}
+
 // ── Nav config ──────────────────────────────────────────────────────────────
 type NavItem = { href: string; label: string; icon: () => React.ReactElement; matchPrefix?: boolean };
 
@@ -144,6 +153,7 @@ const teacherNav: NavItem[] = [
   { href: "/teacher", label: "Dashboard", icon: IconHome },
   { href: "/teacher/my-quizzes", label: "My Quizzes", icon: IconGrid },
   { href: "/teacher/quiz/create", label: "Create Quiz", icon: IconPlusCircle },
+  { href: "/teacher/wallet", label: "Wallet", icon: IconWallet },
   { href: "/report-bug", label: "Report Bug", icon: IconAlertTriangle },
   { href: "/guide", label: "Guide", icon: IconBook },
   { href: "/settings", label: "Settings", icon: IconSettings },

@@ -222,6 +222,7 @@ export default function QuizDetailPage() {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sessionActionError, setSessionActionError] = useState("");
   const [showQuestionForm, setShowQuestionForm] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [questionFormTab, setQuestionFormTab] = useState<"single" | "paste">("single");
@@ -516,11 +517,36 @@ export default function QuizDetailPage() {
   }
 
   async function handleSessionAction(sessionId: string, status: "ACTIVE" | "ENDED") {
-    await fetch(`/api/sessions/${sessionId}`, {
+    setSessionActionError("");
+    const res = await fetch(`/api/sessions/${sessionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    const payload = await res.json().catch(() => null);
+    if (res.status === 402 && status === "ACTIVE") {
+      const required = ((payload?.requiredCentavos ?? 0) / 100).toFixed(2);
+      const available = ((payload?.availableCentavos ?? 0) / 100).toFixed(2);
+      const startBasic = window.confirm(
+        `Premium anti-cheat needs ₱${required}, but only ₱${available} is available.\n\n` +
+        "Start this session in basic mode without anti-cheat instead?",
+      );
+      if (startBasic) {
+        const basicRes = await fetch(`/api/sessions/${sessionId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status, basicMode: true }),
+        });
+        if (!basicRes.ok) {
+          const basicPayload = await basicRes.json().catch(() => null);
+          setSessionActionError(
+            basicPayload?.error || "The basic session could not be started.",
+          );
+        }
+      }
+    } else if (!res.ok) {
+      setSessionActionError(payload?.error || "The session could not be updated.");
+    }
     fetchQuiz();
   }
 
@@ -881,6 +907,11 @@ export default function QuizDetailPage() {
       <>
       {/* ── Sessions ── */}
       <section className="mb-8">
+         {sessionActionError && (
+           <div className="mb-3 rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger">
+             {sessionActionError}
+           </div>
+         )}
         <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <h2 className="text-base font-bold text-foreground">Sessions</h2>

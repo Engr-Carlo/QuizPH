@@ -29,6 +29,7 @@ export async function GET(
       id: true,
       code: true,
       status: true,
+      premiumAntiCheatEnabled: true,
       quiz: {
         select: {
           title: true,
@@ -124,7 +125,7 @@ export async function GET(
       }),
       randomizeQuestions: quizSession.quiz.randomizeQuestions,
       randomizeAnswers: quizSession.quiz.randomizeAnswers,
-      antiCheatEnabled: quizSession.quiz.antiCheatEnabled,
+      antiCheatEnabled: quizSession.premiumAntiCheatEnabled,
       allowSkip: quizSession.quiz.allowSkip,
       questions: selectedQuestions,
     },

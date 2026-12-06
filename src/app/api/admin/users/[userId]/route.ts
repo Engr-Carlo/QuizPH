@@ -81,6 +81,28 @@ export async function DELETE(
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
+  const activePremiumParticipation = await prisma.quizSession.count({
+    where: {
+      status: "ACTIVE",
+      premiumAntiCheatEnabled: true,
+      billingStatus: "RESERVED",
+      OR: [
+        { quiz: { teacherId: userId } },
+        { participants: { some: { userId } } },
+      ],
+    },
+  });
+  if (activePremiumParticipation > 0) {
+    return NextResponse.json(
+      {
+        error:
+          "This account is participating in an active premium session. " +
+          "End the session before deleting the account.",
+      },
+      { status: 409 },
+    );
+  }
+
   await prisma.user.delete({ where: { id: userId } });
 
   return NextResponse.json({ message: "User deleted" });

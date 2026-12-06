@@ -1,6 +1,10 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher-server";
+import {
+  endQuizSessionWithBilling,
+  SessionBillingError,
+} from "@/lib/premium-session-billing";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -62,10 +66,16 @@ export async function PATCH(
     return NextResponse.json({ error: "Session is already ended" }, { status: 400 });
   }
 
-  const updated = await prisma.quizSession.update({
-    where: { id: sessionId },
-    data: { status: "ENDED", endedAt: new Date() },
-  });
+  let updated;
+  try {
+    updated = await endQuizSessionWithBilling(sessionId);
+  } catch (error) {
+    if (error instanceof SessionBillingError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error("Failed to force-end billed session", error);
+    return NextResponse.json({ error: "Failed to end session" }, { status: 500 });
+  }
 
   await pusherServer.trigger(`session-${sessionId}`, "session-status", {
     status: "ENDED",

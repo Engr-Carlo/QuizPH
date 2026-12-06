@@ -4,6 +4,11 @@ import { pusherServer } from "@/lib/pusher-server";
 import { touchUserActivity } from "@/lib/touch-user-activity";
 import { checkRateLimit, jsonBodyError, readJsonBody, requestIdentity } from "@/lib/api-protection";
 import { joinLimiter } from "@/lib/rate-limit";
+import {
+  joinStudentToSessionWithBilling,
+  SessionBillingError,
+} from "@/lib/premium-session-billing";
+import { WalletInsufficientCreditError } from "@/lib/teacher-wallet";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -64,26 +69,38 @@ export async function POST(req: Request) {
   }
 
   const participantCap = Math.max(20, Number(process.env.MAX_SESSION_PARTICIPANTS || "500"));
-  const participantCount = await prisma.participant.count({ where: { sessionId: quizSession.id } });
-  if (participantCount >= participantCap) {
-    return NextResponse.json({ error: "This session has reached its participant capacity." }, { status: 429 });
-  }
-
   let participant;
   try {
-    participant = await prisma.participant.create({
-      data: {
-        sessionId: quizSession.id,
-        userId: session.user.id,
-      },
-    });
+    const joined = await joinStudentToSessionWithBilling(
+      quizSession.id,
+      session.user.id,
+      participantCap,
+    );
+    participant = joined.participant;
   } catch (error) {
+    if (error instanceof WalletInsufficientCreditError) {
+      return NextResponse.json({
+        error:
+          "This premium session no longer has enough reserved credit for another student. " +
+          "The teacher must start or continue it without premium anti-cheat.",
+        code: "INSUFFICIENT_PREMIUM_CAPACITY",
+        requiredCentavos: error.requiredCentavos,
+        availableCentavos: error.availableCentavos,
+      }, { status: 402 });
+    }
+    if (error instanceof SessionBillingError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       const concurrent = await prisma.participant.findUnique({
         where: { sessionId_userId: { sessionId: quizSession.id, userId: session.user.id } },
       });
       if (concurrent) return NextResponse.json({ participant: concurrent, session: quizSession });
     }
+    console.error("Failed to join session with premium billing", error);
     throw error;
   }
 

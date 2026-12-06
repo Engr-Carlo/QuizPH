@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { QuizEditLockedError, withQuizEditLock } from "@/lib/quiz-edit-guard";
 
 export async function GET(
   _req: Request,
@@ -59,7 +60,17 @@ export async function DELETE(
     return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
   }
 
-  await prisma.quiz.delete({ where: { id: quizId } });
-
-  return NextResponse.json({ message: "Quiz deleted" });
+  try {
+    await withQuizEditLock(
+      quizId,
+      (transaction) => transaction.quiz.delete({ where: { id: quizId } }),
+    );
+    return NextResponse.json({ message: "Quiz deleted" });
+  } catch (error) {
+    if (error instanceof QuizEditLockedError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    console.error("Failed to delete quiz", error);
+    return NextResponse.json({ error: "Failed to delete quiz" }, { status: 500 });
+  }
 }

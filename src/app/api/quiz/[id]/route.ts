@@ -3,6 +3,7 @@ import { getQuizWithLegacyFallback } from "@/lib/legacy-quiz-api";
 import { logCompute } from "@/lib/logCompute";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { QuizEditLockedError, withQuizEditLock } from "@/lib/quiz-edit-guard";
 
 export async function GET(
   _req: Request,
@@ -86,7 +87,7 @@ export async function PUT(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const updated = await prisma.quiz.update({
+    const updated = await withQuizEditLock(id, (transaction) => transaction.quiz.update({
       where: { id },
       data: {
         title: body.title,
@@ -105,10 +106,13 @@ export async function PUT(
         antiCheatEnabled: Boolean(body.antiCheatEnabled),
         allowSkip: Boolean(body.allowSkip ?? true),
       },
-    });
+    }));
 
     return NextResponse.json(updated);
   } catch (error) {
+    if (error instanceof QuizEditLockedError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     console.error("Failed to update quiz", error);
     return NextResponse.json(
       { error: "Failed to update quiz" },
@@ -133,7 +137,14 @@ export async function DELETE(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await prisma.quiz.delete({ where: { id } });
+  try {
+    await withQuizEditLock(id, (transaction) => transaction.quiz.delete({ where: { id } }));
+  } catch (error) {
+    if (error instanceof QuizEditLockedError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    throw error;
+  }
 
   return NextResponse.json({ message: "Deleted" });
 }

@@ -107,6 +107,7 @@ export default function MonitorPage() {
   const [, setNow] = useState(() => Date.now());
   const [codeCopied, setCodeCopied] = useState(false);
   const [startingQuiz, setStartingQuiz] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [newlyJoinedIds, setNewlyJoinedIds] = useState<Set<string>>(new Set());
   const leaderboardItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const previousLeaderboardPositionsRef = useRef<Record<string, number>>({});
@@ -120,14 +121,49 @@ export default function MonitorPage() {
   async function startQuiz() {
     if (startingQuiz) return;
     setStartingQuiz(true);
+    setStartError(null);
     try {
-      await fetch(`/api/sessions/${sessionId}`, {
+      const res = await fetch(`/api/sessions/${sessionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "ACTIVE" }),
       });
-      // fetchSession will be triggered automatically by the Pusher session-status event
+      const payload = await res.json().catch(() => null);
+      if (res.status === 402) {
+        const required = ((payload?.requiredCentavos ?? 0) / 100).toFixed(2);
+        const available = ((payload?.availableCentavos ?? 0) / 100).toFixed(2);
+        const startBasic = window.confirm(
+          `Premium anti-cheat needs ₱${required}, but only ₱${available} is available.\n\n` +
+          "Start this session in basic mode without anti-cheat instead?",
+        );
+        if (startBasic) {
+          const basicRes = await fetch(`/api/sessions/${sessionId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "ACTIVE", basicMode: true }),
+          });
+          const basicPayload = await basicRes.json().catch(() => null);
+          if (!basicRes.ok) {
+            setStartError(
+              basicPayload?.error || "The basic session could not be started.",
+            );
+            setStartingQuiz(false);
+          } else {
+            await fetchSession();
+            setStartingQuiz(false);
+          }
+        } else {
+          setStartingQuiz(false);
+        }
+      } else if (!res.ok) {
+        setStartError(payload?.error || "The quiz could not be started.");
+        setStartingQuiz(false);
+      } else {
+        await fetchSession();
+        setStartingQuiz(false);
+      }
     } catch {
+      setStartError("The quiz could not be started. Check your connection and retry.");
       setStartingQuiz(false);
     }
   }
@@ -529,6 +565,11 @@ export default function MonitorPage() {
                 )}
               </button>
             </div>
+            {startError && (
+              <div className="mx-6 mt-4 rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger">
+                {startError}
+              </div>
+            )}
 
             {/* Student roster */}
             <div className="flex-1 overflow-auto p-6">
