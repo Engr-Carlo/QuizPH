@@ -144,3 +144,4 @@ export const submitLimiter = new RateLimiter("submit", 15, 5 * 60_000);
 export const violationLimiter = new RateLimiter("violation", 40, 60_000);
 export const reportLimiter = new RateLimiter("bug-report", 10, 60 * 60_000);
 export const messageLimiter = new RateLimiter("support-message", 30, 60 * 60_000);
+export const checkoutLimiter = new RateLimiter("credit-checkout", 8, 10 * 60_000);

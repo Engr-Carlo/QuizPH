@@ -15,12 +15,28 @@ const setupStatements = [
     );
   EXCEPTION WHEN duplicate_object THEN NULL;
   END $$`,
+  `ALTER TYPE "WalletTransactionType"
+   ADD VALUE IF NOT EXISTS 'PAYMENT_REFUND'`,
   `DO $$ BEGIN
     CREATE TYPE "SessionBillingStatus" AS ENUM (
       'NONE',
       'RESERVED',
       'SETTLED',
       'RELEASED'
+    );
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END $$`,
+  `DO $$ BEGIN
+    CREATE TYPE "PaymentProvider" AS ENUM ('PAYMONGO');
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END $$`,
+  `DO $$ BEGIN
+    CREATE TYPE "PaymentStatus" AS ENUM (
+      'PENDING',
+      'PAID',
+      'FAILED',
+      'EXPIRED',
+      'REFUNDED'
     );
   EXCEPTION WHEN duplicate_object THEN NULL;
   END $$`,
@@ -106,6 +122,76 @@ const setupStatements = [
     ON DELETE CASCADE ON UPDATE CASCADE;
   EXCEPTION WHEN duplicate_object THEN NULL;
   END $$`,
+  `ALTER TABLE "WalletTransaction"
+   ADD COLUMN IF NOT EXISTS "paymentId" TEXT`,
+  `CREATE TABLE IF NOT EXISTS "Payment" (
+    "id" TEXT NOT NULL,
+    "provider" "PaymentProvider" NOT NULL DEFAULT 'PAYMONGO',
+    "status" "PaymentStatus" NOT NULL DEFAULT 'PENDING',
+    "packageId" TEXT NOT NULL,
+    "amountCentavos" INTEGER NOT NULL,
+    "creditsCentavos" INTEGER NOT NULL,
+    "refundedCentavos" INTEGER NOT NULL DEFAULT 0,
+    "currency" TEXT NOT NULL DEFAULT 'PHP',
+    "providerCheckoutSessionId" TEXT,
+    "providerPaymentId" TEXT,
+    "referenceNumber" TEXT NOT NULL,
+    "checkoutUrl" TEXT,
+    "paymentMethod" TEXT,
+    "livemode" BOOLEAN NOT NULL,
+    "failureReason" TEXT,
+    "paidAt" TIMESTAMP(3),
+    "expiredAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "userId" TEXT NOT NULL,
+    CONSTRAINT "Payment_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Payment_providerCheckoutSessionId_key"
+   ON "Payment" ("providerCheckoutSessionId")`,
+  `ALTER TABLE "Payment"
+   ADD COLUMN IF NOT EXISTS "refundedCentavos" INTEGER NOT NULL DEFAULT 0`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Payment_providerPaymentId_key"
+   ON "Payment" ("providerPaymentId")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Payment_referenceNumber_key"
+   ON "Payment" ("referenceNumber")`,
+  `CREATE INDEX IF NOT EXISTS "Payment_userId_createdAt_idx"
+   ON "Payment" ("userId", "createdAt")`,
+  `CREATE INDEX IF NOT EXISTS "Payment_status_createdAt_idx"
+   ON "Payment" ("status", "createdAt")`,
+  `CREATE INDEX IF NOT EXISTS "Payment_providerCheckoutSessionId_idx"
+   ON "Payment" ("providerCheckoutSessionId")`,
+  `DO $$ BEGIN
+    ALTER TABLE "Payment"
+    ADD CONSTRAINT "Payment_userId_fkey"
+    FOREIGN KEY ("userId") REFERENCES "User"("id")
+    ON DELETE RESTRICT ON UPDATE CASCADE;
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END $$`,
+  `DROP INDEX IF EXISTS "WalletTransaction_paymentId_key"`,
+  `CREATE INDEX IF NOT EXISTS "WalletTransaction_paymentId_idx"
+   ON "WalletTransaction" ("paymentId")`,
+  `CREATE TABLE IF NOT EXISTS "PayMongoEvent" (
+    "id" TEXT NOT NULL,
+    "digest" TEXT NOT NULL,
+    "eventType" TEXT NOT NULL,
+    "resourceId" TEXT,
+    "livemode" BOOLEAN NOT NULL,
+    "payload" TEXT NOT NULL,
+    "processedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "paymentId" TEXT,
+    CONSTRAINT "PayMongoEvent_pkey" PRIMARY KEY ("id")
+  )`,
+  `ALTER TABLE "PayMongoEvent"
+   ADD COLUMN IF NOT EXISTS "resourceId" TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "PayMongoEvent_digest_key"
+   ON "PayMongoEvent" ("digest")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "PayMongoEvent_resourceId_key"
+   ON "PayMongoEvent" ("resourceId")`,
+  `CREATE INDEX IF NOT EXISTS "PayMongoEvent_eventType_processedAt_idx"
+   ON "PayMongoEvent" ("eventType", "processedAt")`,
+  `CREATE INDEX IF NOT EXISTS "PayMongoEvent_paymentId_idx"
+   ON "PayMongoEvent" ("paymentId")`,
 ];
 
 export async function POST() {

@@ -12,6 +12,7 @@ import {
   PREMIUM_PRICING_VERSION,
   PREMIUM_RATES_CENTAVOS,
 } from "@/lib/premium-session-pricing";
+import { CREDIT_PACKAGES } from "@/lib/credit-packages";
 
 interface WalletTransaction {
   id: string;
@@ -33,6 +34,22 @@ interface WalletData {
   paidBalanceCentavos: number;
   reservedCentavos: number;
   transactions: WalletTransaction[];
+  payments: TeacherPayment[];
+}
+
+interface TeacherPayment {
+  id: string;
+  packageId: string;
+  amountCentavos: number;
+  creditsCentavos: number;
+  status: string;
+  referenceNumber: string;
+  paymentMethod: string | null;
+  refundedCentavos: number;
+  checkoutUrl: string | null;
+  failureReason: string | null;
+  paidAt: string | null;
+  createdAt: string;
 }
 
 function money(centavos: number) {
@@ -53,8 +70,19 @@ function transactionTone(type: string) {
 export default function TeacherWalletPage() {
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [error, setError] = useState("");
+  const [buyingPackage, setBuyingPackage] = useState<string | null>(null);
+  const [paymentResult, setPaymentResult] = useState<string | null>(null);
 
   useEffect(() => {
+    const initialPaymentResult =
+      new URLSearchParams(window.location.search).get("payment");
+    const paymentTimer = setTimeout(
+      () => setPaymentResult(initialPaymentResult),
+      0,
+    );
+    if (initialPaymentResult) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
     async function load() {
       const res = await fetch("/api/teacher/wallet", { cache: "no-store" });
       const payload = await res.json().catch(() => null);
@@ -65,7 +93,25 @@ export default function TeacherWalletPage() {
       setWallet(payload);
     }
     void load();
+    return () => clearTimeout(paymentTimer);
   }, []);
+
+  async function buyCredits(packageId: string) {
+    setBuyingPackage(packageId);
+    setError("");
+    const res = await fetch("/api/teacher/wallet/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ packageId }),
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok || !payload?.checkoutUrl) {
+      setError(payload?.error || "PayMongo checkout could not be opened.");
+      setBuyingPackage(null);
+      return;
+    }
+    window.location.assign(payload.checkoutUrl);
+  }
 
   return (
     <DashboardLayout>
@@ -94,6 +140,17 @@ export default function TeacherWalletPage() {
         {error && (
           <div className="rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger">
             {error}
+          </div>
+        )}
+        {paymentResult === "success" && (
+          <div className="rounded-xl border border-success/25 bg-success/8 px-4 py-3 text-sm text-success">
+            PayMongo reports that checkout is complete. Your credits appear after
+            the secure payment webhook confirms the PHP amount.
+          </div>
+        )}
+        {paymentResult === "cancelled" && (
+          <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+            Checkout was cancelled. No paid credits were added.
           </div>
         )}
 
@@ -130,6 +187,37 @@ export default function TeacherWalletPage() {
             {money(wallet.grantAmountCentavos)} monthly credit has been added.
           </div>
         )}
+
+        <Panel
+          title="Buy paid credits"
+          subtitle="Secure hosted checkout powered by PayMongo"
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {CREDIT_PACKAGES.map((creditPackage) => (
+              <button
+                key={creditPackage.id}
+                type="button"
+                onClick={() => buyCredits(creditPackage.id)}
+                disabled={Boolean(buyingPackage) || wallet?.entitlement.eligible === false}
+                className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left transition hover:border-primary/50 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <p className="text-lg font-black text-primary">
+                  {money(creditPackage.creditsCentavos)}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  {money(creditPackage.amountCentavos)} checkout
+                </p>
+                <p className="mt-3 text-xs font-semibold text-foreground">
+                  {buyingPackage === creditPackage.id ? "Opening…" : "Buy credits"}
+                </p>
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            Payment methods are shown by PayMongo at checkout. QuizPH never sees
+            your GCash, Maya, bank, or card credentials.
+          </p>
+        </Panel>
 
         <div className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
           <Panel
@@ -196,6 +284,79 @@ export default function TeacherWalletPage() {
             </div>
           </Panel>
         </div>
+
+        <Panel
+          title="Payment history"
+          subtitle="PayMongo checkouts and credit grants"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-3 py-2">Reference</th>
+                  <th className="px-3 py-2">Credits</th>
+                  <th className="px-3 py-2">Amount</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(wallet?.payments ?? []).map((payment) => (
+                  <tr key={payment.id} className="border-b border-border/50 last:border-0">
+                    <td className="px-3 py-3">
+                      <p className="font-mono text-xs font-semibold text-foreground">
+                        {payment.referenceNumber}
+                      </p>
+                      <p className="text-[11px] text-muted">
+                        {payment.paymentMethod || "Pending method"}
+                      </p>
+                      {payment.refundedCentavos > 0 && (
+                        <p className="text-[11px] text-danger">
+                          {money(payment.refundedCentavos)} refunded
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 font-semibold">
+                      {money(payment.creditsCentavos)}
+                    </td>
+                    <td className="px-3 py-3">
+                      {money(payment.amountCentavos)}
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${
+                        payment.status === "PAID"
+                          ? "bg-success/10 text-success"
+                          : payment.status === "PENDING"
+                            ? "bg-warning/10 text-warning"
+                            : "bg-danger/10 text-danger"
+                      }`}>
+                        {payment.status}
+                      </span>
+                      {payment.status === "PENDING" && payment.checkoutUrl && (
+                        <a
+                          href={payment.checkoutUrl}
+                          className="ml-2 text-[11px] font-semibold text-primary underline"
+                        >
+                          Resume
+                        </a>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-xs text-muted">
+                      {new Date(payment.paidAt || payment.createdAt).toLocaleString("en-PH")}
+                    </td>
+                  </tr>
+                ))}
+                {wallet && wallet.payments.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-8 text-center text-sm text-muted">
+                      No credit purchases yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
       </div>
     </DashboardLayout>
   );

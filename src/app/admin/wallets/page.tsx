@@ -33,6 +33,26 @@ interface WalletResponse {
     paidCentavos: number;
     reservedCentavos: number;
   };
+  payments: AdminPayment[];
+}
+
+interface AdminPayment {
+  id: string;
+  status: string;
+  packageId: string;
+  amountCentavos: number;
+  creditsCentavos: number;
+  refundedCentavos: number;
+  currency: string;
+  referenceNumber: string;
+  providerCheckoutSessionId: string | null;
+  providerPaymentId: string | null;
+  paymentMethod: string | null;
+  livemode: boolean;
+  failureReason: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  user: { id: string; name: string; email: string };
 }
 
 function money(centavos: number) {
@@ -299,6 +319,91 @@ export default function AdminWalletsPage() {
                   <tr>
                     <td colSpan={7} className="px-5 py-12 text-center text-sm text-muted">
                       Loading wallet balances…
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border bg-white">
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="text-sm font-semibold text-foreground">PayMongo reconciliation</h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Most recent 100 checkout attempts and provider references.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-surface text-left text-xs uppercase tracking-wide text-muted">
+                  <th className="px-5 py-3">Teacher</th>
+                  <th className="px-4 py-3">Reference</th>
+                  <th className="px-4 py-3 text-right">PHP</th>
+                  <th className="px-4 py-3 text-right">Credits</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Provider</th>
+                  <th className="px-5 py-3">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data?.payments ?? []).map((payment) => (
+                  <tr key={payment.id} className="border-b border-border/50 last:border-0">
+                    <td className="px-5 py-3.5">
+                      <p className="font-semibold text-foreground">{payment.user.name}</p>
+                      <p className="text-xs text-muted">{payment.user.email}</p>
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-xs">
+                      {payment.referenceNumber}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-medium">
+                      {money(payment.amountCentavos)}
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      {money(payment.creditsCentavos)}
+                      {payment.refundedCentavos > 0 && (
+                        <p className="text-[10px] text-danger">
+                          -{money(payment.refundedCentavos)} refunded
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${
+                        payment.status === "PAID"
+                          ? "bg-success/10 text-success"
+                          : payment.status === "PENDING"
+                            ? "bg-warning/10 text-warning"
+                            : "bg-danger/10 text-danger"
+                      }`}>
+                        {payment.status}
+                      </span>
+                      <p className="mt-1 text-[10px] text-muted">
+                        {payment.livemode ? "Live" : "Test"}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-muted">
+                      <p>{payment.paymentMethod || "—"}</p>
+                      <p className="max-w-40 truncate font-mono text-[10px]">
+                        {payment.providerPaymentId ||
+                          payment.providerCheckoutSessionId ||
+                          "No provider ID"}
+                      </p>
+                      {payment.failureReason && (
+                        <p className="max-w-56 truncate text-danger">
+                          {payment.failureReason}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-muted">
+                      {new Date(payment.createdAt).toLocaleString("en-PH")}
+                    </td>
+                  </tr>
+                ))}
+                {data && data.payments.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-10 text-center text-sm text-muted">
+                      No PayMongo checkout attempts yet.
                     </td>
                   </tr>
                 )}

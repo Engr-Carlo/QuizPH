@@ -173,11 +173,53 @@ export async function GET(req: Request) {
       reservedCentavos: 0,
     },
   );
+  let payments;
+  try {
+    payments = await prisma.payment.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        status: true,
+        packageId: true,
+        amountCentavos: true,
+        creditsCentavos: true,
+        refundedCentavos: true,
+        currency: true,
+        referenceNumber: true,
+        providerCheckoutSessionId: true,
+        providerPaymentId: true,
+        paymentMethod: true,
+        livemode: true,
+        failureReason: true,
+        paidAt: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, email: true } },
+      },
+    });
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : "";
+    if (code === "P2021" || code === "P2022") {
+      return NextResponse.json(
+        {
+          error:
+            "Payment database tables or columns are missing. Run the admin wallet setup, then reload.",
+          code: "WALLET_SCHEMA_MISSING",
+        },
+        { status: 503 },
+      );
+    }
+    throw error;
+  }
 
   return NextResponse.json({
     monthKey: getManilaMonthKey(),
     teachers: rows,
     stats,
+    payments,
   });
 }
 

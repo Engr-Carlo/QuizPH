@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { getTeacherWalletSummary } from "@/lib/teacher-wallet";
 import { NextResponse } from "next/server";
 
@@ -9,8 +10,31 @@ export async function GET() {
   }
 
   try {
-    const summary = await getTeacherWalletSummary(session.user.id);
-    return NextResponse.json(summary, {
+    const [summary, payments] = await Promise.all([
+      getTeacherWalletSummary(session.user.id),
+      prisma.payment.findMany({
+        where: { userId: session.user.id },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: {
+          id: true,
+          packageId: true,
+          amountCentavos: true,
+          creditsCentavos: true,
+          currency: true,
+          status: true,
+          providerPaymentId: true,
+          referenceNumber: true,
+          paymentMethod: true,
+          refundedCentavos: true,
+          checkoutUrl: true,
+          failureReason: true,
+          paidAt: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+    return NextResponse.json({ ...summary, payments }, {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
