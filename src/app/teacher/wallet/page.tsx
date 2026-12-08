@@ -129,12 +129,25 @@ export default function TeacherWalletPage() {
               cannot be withdrawn or transferred.
             </p>
           </div>
-          <Link
-            href="/teacher/my-quizzes"
-            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white"
-          >
-            Choose a quiz
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById("buy-paid-credits")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
+            >
+              Buy credits
+            </button>
+            <Link
+              href="/teacher/my-quizzes"
+              className="rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-foreground"
+            >
+              Choose a quiz
+            </Link>
+          </div>
         </div>
 
         {error && (
@@ -173,7 +186,7 @@ export default function TeacherWalletPage() {
           <WalletCard
             label="Paid credits"
             value={wallet ? money(wallet.paidBalanceCentavos) : "—"}
-            hint="Future feature · no payment system yet"
+            hint="Buy credits to increase this balance"
           />
         </div>
 
@@ -188,36 +201,38 @@ export default function TeacherWalletPage() {
           </div>
         )}
 
-        <Panel
-          title="Buy paid credits"
-          subtitle="Secure hosted checkout powered by PayMongo"
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {CREDIT_PACKAGES.map((creditPackage) => (
-              <button
-                key={creditPackage.id}
-                type="button"
-                onClick={() => buyCredits(creditPackage.id)}
-                disabled={Boolean(buyingPackage) || wallet?.entitlement.eligible === false}
-                className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left transition hover:border-primary/50 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <p className="text-lg font-black text-primary">
-                  {money(creditPackage.creditsCentavos)}
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  {money(creditPackage.amountCentavos)} checkout
-                </p>
-                <p className="mt-3 text-xs font-semibold text-foreground">
-                  {buyingPackage === creditPackage.id ? "Opening…" : "Buy credits"}
-                </p>
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-muted">
-            Payment methods are shown by PayMongo at checkout. QuizPH never sees
-            your GCash, Maya, bank, or card credentials.
-          </p>
-        </Panel>
+        <div id="buy-paid-credits" className="scroll-mt-24">
+          <Panel
+            title="Buy paid credits"
+            subtitle="Secure hosted checkout powered by PayMongo"
+          >
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {CREDIT_PACKAGES.map((creditPackage) => (
+                <button
+                  key={creditPackage.id}
+                  type="button"
+                  onClick={() => buyCredits(creditPackage.id)}
+                  disabled={Boolean(buyingPackage) || wallet?.entitlement.eligible === false}
+                  className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left transition hover:border-primary/50 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <p className="text-lg font-black text-primary">
+                    {money(creditPackage.creditsCentavos)}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    {money(creditPackage.amountCentavos)} checkout
+                  </p>
+                  <p className="mt-3 text-xs font-semibold text-foreground">
+                    {buyingPackage === creditPackage.id ? "Opening…" : "Buy credits"}
+                  </p>
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              Payment methods are shown by PayMongo at checkout. QuizPH never sees
+              your GCash, Maya, bank, or card credentials.
+            </p>
+          </Panel>
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
           <Panel
