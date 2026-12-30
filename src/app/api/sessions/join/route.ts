@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   const quizSession = await prisma.quizSession.findUnique({
     where: { code: code.toUpperCase() },
-    include: { quiz: { select: { title: true } } },
+    include: { quiz: { select: { title: true, antiCheatEnabled: true } } },
   });
 
   if (!quizSession) {

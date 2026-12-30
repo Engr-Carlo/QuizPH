@@ -29,18 +29,12 @@ const VIOLATION_BADGE: Record<string, string> = {
   FULLSCREEN_EXIT: "bg-warning/10 text-warning",
   TAB_SWITCH: "bg-warning/10 text-warning",
   COPY_PASTE: "bg-secondary/10 text-secondary",
-  RIGHT_CLICK: "bg-secondary/10 text-secondary",
-  DEVTOOLS: "bg-danger/10 text-danger",
-  SCREENSHOT_ATTEMPT: "bg-danger/10 text-danger",
 };
 
 const VIOLATION_LABEL: Record<string, string> = {
   FULLSCREEN_EXIT: "Fullscreen Exit",
   TAB_SWITCH: "Tab Switch",
   COPY_PASTE: "Copy/Paste",
-  RIGHT_CLICK: "Right Click",
-  DEVTOOLS: "DevTools",
-  SCREENSHOT_ATTEMPT: "Screenshot",
 };
 
 export default function AdminViolationsPage() {
@@ -88,7 +82,8 @@ export default function AdminViolationsPage() {
   }
 
   useEffect(() => {
-    fetchData();
+    const timer = window.setTimeout(() => void fetchData(), 0);
+    return () => window.clearTimeout(timer);
   }, [fetchData]);
 
   return (
@@ -108,7 +103,7 @@ export default function AdminViolationsPage() {
           className="w-52 rounded-lg border border-border px-3 py-1.5 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         <div className="flex flex-wrap gap-1.5">
-          {["", "FULLSCREEN_EXIT", "TAB_SWITCH", "COPY_PASTE", "RIGHT_CLICK", "DEVTOOLS", "SCREENSHOT_ATTEMPT"].map((t) => (
+          {["", "FULLSCREEN_EXIT", "TAB_SWITCH", "COPY_PASTE"].map((t) => (
             <button
               key={t || "ALL"}
               onClick={() => setTypeFilter(t)}

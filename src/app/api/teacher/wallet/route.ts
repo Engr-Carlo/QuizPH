@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { isPayMongoConfigured } from "@/lib/paymongo";
 import { prisma } from "@/lib/prisma";
 import { getTeacherWalletSummary } from "@/lib/teacher-wallet";
 import { NextResponse } from "next/server";
@@ -34,7 +35,7 @@ export async function GET() {
         },
       }),
     ]);
-    return NextResponse.json({ ...summary, payments }, {
+    return NextResponse.json({ ...summary, payments, paymentsAvailable: isPayMongoConfigured() }, {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {

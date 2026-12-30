@@ -33,7 +33,7 @@ export default function WelcomeVideoModal({ userId }: { userId: string }) {
 
   return (
     <div className="fixed inset-0 z-[9998] flex items-center justify-center px-4 bg-slate-950/80 backdrop-blur-sm">
-      <div className="w-full max-w-3xl rounded-[20px] bg-card border border-border shadow-2xl overflow-hidden">
+      <div className="w-full max-w-3xl rounded-xl bg-card border border-border shadow-2xl overflow-hidden">
         <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-4 border-b border-border">
           <div>
             <span className="inline-block mb-2 text-[10px] font-extrabold uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">

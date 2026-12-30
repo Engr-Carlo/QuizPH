@@ -84,38 +84,35 @@ export default function UniversitySelector({
   const canAddCustom = query.trim().length > 0 && !normalizedValue.some((entry) => entry.toLowerCase() === query.trim().toLowerCase());
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-sm font-bold text-foreground">
+        <label className="block text-sm font-medium text-foreground">
           {label}
           {required && <span className="text-danger"> *</span>}
         </label>
-        {normalizedValue.length > 0 && (
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted">
+        {normalizedValue.length > 1 && (
+          <span className="text-xs text-muted">
             {normalizedValue.length} selected
           </span>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {normalizedValue.length === 0 ? (
-          <div className="w-full rounded-2xl border border-dashed border-border bg-surface px-3 py-2.5 text-xs text-muted">
-            No university selected yet.
-          </div>
-        ) : (
-          normalizedValue.map((entry) => (
+      {normalizedValue.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {normalizedValue.map((entry) => (
             <button
               key={entry}
               type="button"
               onClick={() => removeUniversity(entry)}
-              className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40 hover:bg-primary/12"
+              aria-label={`Remove ${entry}`}
+              className="inline-flex items-center gap-2 rounded-md border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition hover:border-primary/40"
             >
               <span>{entry}</span>
               <span aria-hidden="true">×</span>
             </button>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
       <div className="relative">
         <input
@@ -140,7 +137,7 @@ export default function UniversitySelector({
               }
             }
           }}
-          className="w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="w-full rounded-lg border border-border bg-white px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
           placeholder={placeholder}
         />
 

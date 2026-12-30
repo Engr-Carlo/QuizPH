@@ -169,7 +169,7 @@ export default function NewReportBugPage() {
           </Link>
         </div>
 
-        <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_18px_50px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-900/80 dark:ring-slate-800/80">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-900/80 dark:ring-slate-800/80">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
               <IconBug />
@@ -185,7 +185,7 @@ export default function NewReportBugPage() {
           </div>
         </div>
 
-        <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_50px_rgba(15,23,42,0.06)] ring-1 ring-slate-100 dark:border-slate-800 dark:bg-slate-900/80 dark:ring-slate-800/80">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm ring-1 ring-slate-100 dark:border-slate-800 dark:bg-slate-900/80 dark:ring-slate-800/80">
           <div className="space-y-5">
             <div>
               <label className="mb-2 block text-sm font-semibold text-slate-800 dark:text-slate-200">Report type</label>

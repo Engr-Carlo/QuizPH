@@ -50,6 +50,16 @@ export function getPayMongoSecretKey() {
   return secretKey;
 }
 
+// Both the API key and the webhook secret are needed, otherwise a payment could succeed without adding credits.
+export function isPayMongoConfigured() {
+  try {
+    getPayMongoSecretKey();
+  } catch {
+    return false;
+  }
+  return Boolean(process.env.PAYMONGO_WEBHOOK_SECRET?.trim());
+}
+
 function basicAuthorization(secretKey: string) {
   return `Basic ${Buffer.from(`${secretKey}:`).toString("base64")}`;
 }

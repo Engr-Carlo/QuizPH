@@ -1,312 +1,223 @@
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
+import { PREMIUM_RATES_CENTAVOS } from "@/lib/premium-session-pricing";
+import { FREE_MONTHLY_CREDIT_CENTAVOS } from "@/lib/teacher-credit";
 
-const MOCK_STUDENTS = [
-  { i: "JD", name: "Juan P. dela Cruz",  score: 7,  total: 10, pct: 70,  color: "bg-blue-500",     done: false, flag: false },
-  { i: "MS", name: "Maria Santos",        score: 10, total: 10, pct: 100, color: "bg-emerald-500",  done: true,  flag: false },
-  { i: "PR", name: "Pedro Reyes",         score: 3,  total: 10, pct: 30,  color: "bg-amber-500",   done: false, flag: true  },
-  { i: "AV", name: "Ana L. Villalobos",  score: 6,  total: 10, pct: 60,  color: "bg-violet-500",  done: false, flag: false },
-  { i: "CB", name: "Carlo Buenaventura", score: 1,  total: 10, pct: 10,  color: "bg-sky-500",     done: false, flag: false },
+const peso = (centavos: number) => `₱${(centavos / 100).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+
+const SAMPLE_ROWS = [
+  { name: "J. Dela Cruz", answered: 7, score: 6, note: null },
+  { name: "M. Santos", answered: 10, score: 9, note: null },
+  { name: "P. Reyes", answered: 4, score: 3, note: "Tab switch" },
+  { name: "A. Villalobos", answered: 6, score: 5, note: null },
 ];
 
-function ProductMockup() {
+function MonitorPreview() {
   return (
-    <div className="w-full rounded-2xl overflow-hidden border border-white/10 bg-slate-900 shadow-2xl text-xs font-mono select-none">
-      {/* Window bar */}
-      <div className="flex items-center gap-1.5 px-4 py-3 bg-slate-800 border-b border-white/8">
-        <span className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
-        <span className="w-2.5 h-2.5 rounded-full bg-yellow-400/70" />
-        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
-        <span className="ml-3 text-slate-400 text-[11px]">Live Monitor — Science Quiz #2</span>
-        <span className="ml-auto flex items-center gap-1 text-emerald-400 text-[11px]">
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          LIVE
-        </span>
-      </div>
-      {/* Header row */}
-      <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 px-4 py-2 text-slate-500 border-b border-white/6 text-[10px] uppercase tracking-wide">
-        <span>Student</span><span className="text-center">Answered</span><span className="text-center">Score</span><span className="text-center">Flag</span>
-      </div>
-      {/* Rows */}
-      {MOCK_STUDENTS.map(({ i, name, score, total, pct, color, done, flag }) => (
-        <div key={i} className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 items-center px-4 py-2.5 border-b border-white/5 last:border-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className={`w-6 h-6 rounded-full ${color} flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0`}>{i}</span>
-            <span className="text-slate-300 truncate text-[11px]">{name}</span>
-          </div>
-          <div className="text-center">
-            {done
-              ? <span className="text-emerald-400 text-[11px] font-semibold">Done</span>
-              : <div className="mx-auto w-14 h-1 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-blue-500" style={{ width: `${pct}%` }} /></div>}
-          </div>
-          <div className="text-center text-slate-300 text-[11px]">{score}/{total}</div>
-          <div className="text-center">
-            {flag
-              ? <span className="text-amber-400 text-[11px]">Tab switch</span>
-              : <span className="text-slate-600 text-[11px]">—</span>}
-          </div>
+    <figure>
+      <div className="overflow-hidden rounded-xl border border-border bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <p className="text-sm font-semibold text-foreground">Science Quiz · Live monitor</p>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+            In session
+          </span>
         </div>
-      ))}
-    </div>
-  );
-}
-
-function FeatureShield() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <polyline points="9 12 11 14 15 10" />
-    </svg>
-  );
-}
-function FeatureMonitor() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="3" width="20" height="14" rx="2" />
-      <line x1="8" y1="21" x2="16" y2="21" />
-      <line x1="12" y1="17" x2="12" y2="21" />
-      <polyline points="7 13 10 9 13 11 17 7" />
-    </svg>
-  );
-}
-function FeatureBuilder() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="9" y1="13" x2="15" y2="13" />
-      <line x1="9" y1="17" x2="15" y2="17" />
-    </svg>
-  );
-}
-function FeatureJoin() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 3h6v6" />
-      <path d="M10 14 21 3" />
-      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-    </svg>
-  );
-}
-function FeatureResults() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-    </svg>
-  );
-}
-function FeatureUsers() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-xs text-muted">
+              <th className="px-4 py-2 font-medium">Student</th>
+              <th className="px-2 py-2 font-medium">Answered</th>
+              <th className="px-4 py-2 text-right font-medium">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SAMPLE_ROWS.map((row) => (
+              <tr key={row.name} className="border-b border-border/60 last:border-0">
+                <td className="px-4 py-3 text-foreground">
+                  {row.name}
+                  {row.note && (
+                    <span className="ml-2 whitespace-nowrap rounded-md bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning">{row.note}</span>
+                  )}
+                </td>
+                <td className="px-2 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="h-1.5 w-16 rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${row.answered * 10}%` }} />
+                    </div>
+                    <span className="text-xs tabular-nums text-muted">{row.answered}/10</span>
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{row.score}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <figcaption className="mt-2 text-center text-xs text-muted">Illustration with sample data</figcaption>
+    </figure>
   );
 }
 
 const FEATURES = [
   {
-    title: "Anti-Cheat Engine",
-    desc: "Fullscreen enforcement, tab-switch detection, copy-paste blocking, right-click prevention, and DevTools detection — all logged in real time.",
-    Icon: FeatureShield,
+    title: "Quiz builder",
+    desc: "Multiple choice, true/false, short answer and math questions, with per-quiz or per-question timers and optional shuffling.",
   },
   {
-    title: "Live Monitoring Dashboard",
-    desc: "Watch students answer in real time. See violation alerts, individual student progress, and a live leaderboard that updates instantly.",
-    Icon: FeatureMonitor,
+    title: "Join by code or QR",
+    desc: "Students enter a 6-character code or scan a QR code from their browser. Nothing to install from an app store.",
   },
   {
-    title: "Smart Quiz Builder",
-    desc: "Create Multiple Choice, True/False, and Short Answer questions with per-quiz or per-question timers and answer randomization.",
-    Icon: FeatureBuilder,
+    title: "Live monitoring",
+    desc: "Follow each student's progress, scores and leaderboard position while the quiz is running.",
   },
   {
-    title: "Simple Join Flow",
-    desc: "Students join with a 6-character code — no app installation required. The quiz launches automatically in fullscreen mode.",
-    Icon: FeatureJoin,
+    title: "Automatic grading",
+    desc: "Answers are checked for you, including math answers with an allowed tolerance.",
   },
   {
-    title: "Detailed Results",
-    desc: "Students see a full breakdown after finishing — every question with what they got right, wrong, and the correct answer.",
-    Icon: FeatureResults,
+    title: "Secure mode (premium)",
+    desc: "Requires fullscreen and records fullscreen exits, tab switches and copy-paste attempts for the teacher to review.",
   },
   {
-    title: "User Management",
-    desc: "Administrators can create, activate, and deactivate teacher and student accounts from a central dashboard.",
-    Icon: FeatureUsers,
+    title: "Student review",
+    desc: "After the quiz, students can see which answers were right or wrong and what the correct answer was.",
   },
+];
+
+const STEPS = [
+  { title: "Create a quiz", desc: "Add your questions, set a timer and choose whether to turn on secure mode." },
+  { title: "Share the code", desc: "Start a session and show the join code or QR code to your class." },
+  { title: "Watch it live", desc: "Track progress as students answer, then review the results when you end the session." },
 ];
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-[#f5f5f5]">
-      <header className="bg-[#f5f5f5] border-b border-slate-200/80">
-        <div className="max-w-[1280px] mx-auto h-[74px] px-6 flex items-center justify-between">
-          <Link href="/" className="text-[18px] font-semibold text-slate-900 tracking-[-0.04em]">
-            QuizPH
-          </Link>
-          <Link href="/login" className="text-[14px] text-slate-700 hover:text-slate-900 transition">
-            Sign in
-          </Link>
+    <div className="min-h-screen bg-white text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <BrandLogo />
+          <nav className="flex items-center gap-1 sm:gap-2">
+            <a href="#features" className="hidden rounded-lg px-3 py-2 text-sm text-muted transition hover:text-foreground sm:block">Features</a>
+            <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-sm text-muted transition hover:text-foreground sm:block">Pricing</a>
+            <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-surface">Sign in</Link>
+            <Link href="/register" className="rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Sign up</Link>
+          </nav>
         </div>
       </header>
 
-      <section className="relative overflow-hidden bg-[#051d43]">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at center, rgba(41,125,255,0.76) 0%, rgba(18,60,146,0.88) 25%, rgba(4,27,58,1) 60%, rgba(2,15,34,1) 100%)",
-          }}
-        />
-
-        <div className="relative max-w-[1200px] mx-auto min-h-[calc(100vh-74px)] px-6 pb-10 pt-8 flex flex-col items-center justify-center text-center">
-          <div className="flex items-center justify-center gap-5 sm:gap-6 lg:gap-7">
-            <div className="w-[130px] h-[130px] sm:w-[160px] sm:h-[160px] rounded-[26px] sm:rounded-[30px] bg-[#1b8ef0] border-[4px] border-[#59b9ff] shadow-[0_0_50px_rgba(77,171,255,0.55)] flex items-center justify-center">
-              <span className="text-[72px] sm:text-[90px] leading-none font-black text-white">Q</span>
-            </div>
-            <div className="text-[52px] sm:text-[74px] lg:text-[88px] font-black tracking-[-0.07em] text-white leading-none">
-              QuizPH
-            </div>
-          </div>
-
-          <div className="mt-12 text-white">
-            <p className="text-[30px] sm:text-[48px] lg:text-[60px] font-light tracking-[-0.06em] leading-[1.06]">
-              Built for modern learning.
-            </p>
-            <p className="mt-2 text-[40px] sm:text-[58px] lg:text-[72px] font-black tracking-[-0.06em] leading-[1.06] text-[#8ecfff]">
-              Built for QuizPH.
-            </p>
-          </div>
-
-          <div className="mt-12 flex justify-center w-full">
-            <Link
-              href="/register"
-              className="inline-flex items-center justify-center h-[84px] sm:h-[96px] w-full max-w-[560px] rounded-full bg-[#f5f5f5] text-[#0d1d35] text-[22px] sm:text-[28px] font-semibold shadow-[0_12px_24px_rgba(0,0,0,0.18)] hover:bg-white transition"
-            >
-              Try QuizPH today
-            </Link>
-          </div>
-
-          <p className="mt-14 text-[18px] sm:text-[24px] text-white/75 italic font-light tracking-[-0.03em]">
-            Secure, fair, and engaging quizzes for Philippine educators.
-          </p>
-        </div>
-      </section>
-
-      {/* Promo video */}
-      <section className="py-16 px-6 border-t border-slate-100 bg-slate-50">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-2xl font-bold text-slate-900 mb-3">See QuizPH in action</h2>
-          <p className="text-slate-500 text-sm mb-8">A quick tour from creating a quiz to reviewing live results.</p>
-          <video
-            className="w-full aspect-video rounded-2xl border border-slate-200 shadow-xl bg-slate-900"
-            src="/quizph-promo.mp4"
-            poster="/quizph-promo-thumb.png"
-            controls
-            playsInline
-            preload="metadata"
-          />
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="py-20 px-6 border-t border-slate-100 bg-slate-50">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-2xl font-bold text-slate-900 mb-3">
-              Everything you need to run fair assessments
-            </h2>
-            <p className="text-slate-500 max-w-xl mx-auto text-sm">
-              From building quizzes to monitoring live sessions, QuizPH gives educators complete control.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-4">
-            {FEATURES.map(({ title, desc, Icon }) => (
-              <div
-                key={title}
-                className="rounded-xl p-6 border border-slate-200 hover:border-primary/30 hover:shadow-md transition-all duration-200 bg-white"
-              >
-                <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4">
-                  <Icon />
-                </div>
-                <h3 className="text-sm font-semibold text-slate-900 mb-2">{title}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed">{desc}</p>
+      <main>
+        <section className="bg-surface">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:py-20">
+            <div>
+              <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
+                Online quizzes built for Filipino classrooms
+              </h1>
+              <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
+                Create a quiz, share a code, and follow your class live. QuizPH grades the answers so you can focus on teaching.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link href="/register" className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">
+                  Create free account
+                </Link>
+                <a href="#demo" className="inline-flex items-center justify-center rounded-lg border border-border bg-white px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-surface">
+                  Watch the demo
+                </a>
               </div>
-            ))}
+              <p className="mt-4 text-sm text-muted">Basic quizzes are free. No credit card required.</p>
+            </div>
+            <MonitorPreview />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* How it works */}
-      <section className="py-20 px-6 border-t border-slate-100 bg-white">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl font-bold text-slate-900 mb-3">How it works</h2>
-            <p className="text-slate-500 text-sm">Get your first quiz running in minutes.</p>
+        <section id="features" className="scroll-mt-16 px-4 py-16 sm:px-6 lg:py-20">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">What you can do with QuizPH</h2>
+            <div className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map(({ title, desc }) => (
+                <div key={title} className="border-t border-border pt-4">
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
+        </section>
 
-          <div className="grid md:grid-cols-3 gap-10">
-            {[
-              { step: "1", title: "Create a Quiz", desc: "Build your quiz with multiple question types, set a timer, and configure anti-cheat options." },
-              { step: "2", title: "Share the Code", desc: "Start a session and share the 6-character join code with your students. No installation needed." },
-              { step: "3", title: "Monitor Live", desc: "Watch real-time results, violation alerts, and a live leaderboard as students answer." },
-            ].map(({ step, title, desc }) => (
-              <div key={step} className="flex gap-4">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary text-white text-sm font-bold flex-shrink-0 mt-0.5 shadow-sm">
-                  {step}
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900 mb-1.5">{title}</h3>
-                  <p className="text-slate-500 text-sm leading-relaxed">{desc}</p>
-                </div>
+        <section id="demo" className="scroll-mt-16 border-y border-border bg-surface px-4 py-16 sm:px-6 lg:py-20">
+          <div className="mx-auto max-w-4xl">
+            <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">See it in action</h2>
+            <video
+              className="mt-8 aspect-video w-full rounded-xl border border-border bg-slate-900 shadow-lg"
+              src="/quizph-promo.mp4"
+              poster="/quizph-promo-thumb.png"
+              controls
+              playsInline
+              preload="none"
+            />
+          </div>
+        </section>
+
+        <section className="px-4 py-16 sm:px-6 lg:py-20">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">How it works</h2>
+            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+              {STEPS.map(({ title, desc }, index) => (
+                <li key={title}>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-sm font-semibold text-primary">{index + 1}</span>
+                  <h3 className="mt-4 font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{desc}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="pricing" className="scroll-mt-16 border-t border-border bg-surface px-4 py-16 sm:px-6 lg:py-20">
+          <div className="mx-auto max-w-4xl">
+            <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">Simple pricing</h2>
+            <div className="mt-10 grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-border bg-white p-6">
+                <h3 className="font-semibold">Basic</h3>
+                <p className="mt-3 text-3xl font-bold">Free</p>
+                <p className="mt-3 text-sm leading-relaxed text-muted">
+                  Quiz builder, join codes, live monitoring, automatic grading and results.
+                </p>
               </div>
-            ))}
+              <div className="rounded-xl border border-primary bg-white p-6">
+                <h3 className="font-semibold">Secure mode</h3>
+                <p className="mt-3 text-3xl font-bold">Pay per session</p>
+                <p className="mt-3 text-sm leading-relaxed text-muted">
+                  {peso(PREMIUM_RATES_CENTAVOS.baseSession)} per session, plus {peso(PREMIUM_RATES_CENTAVOS.participant)} per student,
+                  ₱{PREMIUM_RATES_CENTAVOS.studentQuestionHundredths / 10000} per student-question and {peso(PREMIUM_RATES_CENTAVOS.sessionMinute)} per minute, paid with QuizPH credits.
+                </p>
+                <p className="mt-4 rounded-lg bg-success/10 px-3 py-2 text-sm font-medium text-success">
+                  Teachers with a verified email and university get {peso(FREE_MONTHLY_CREDIT_CENTAVOS)} in free credits every month.
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Testimonial / photo section */}
-      <section className="relative overflow-hidden py-20 px-6">
-        <img
-          src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80"
-          alt="Students collaborating on laptops in class"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-slate-900/80" />
-        <div className="relative max-w-3xl mx-auto text-center text-white">
-          <p className="text-2xl font-bold leading-snug mb-6">
-            &ldquo;Finally a quiz platform that actually catches cheating — not just blocks one trick.&rdquo;
-          </p>
-          <p className="text-white/60 text-sm">— Filipino educator, Grades 7 &amp; 8 Science</p>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-20 px-6 text-center border-t border-slate-100 bg-slate-50">
-        <div className="max-w-xl mx-auto">
-          <h2 className="text-2xl font-bold text-slate-900 mb-3">Ready to get started?</h2>
-          <p className="text-slate-500 text-sm mb-8">
-            Sign up and run your first quiz today. It is completely free.
-          </p>
-          <Link
-            href="/register"
-            className="inline-block px-7 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 transition text-sm shadow-sm"
-          >
-            Create Free Account
+        <section className="bg-ink px-4 py-16 text-center text-white sm:px-6">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Ready for your next quiz?</h2>
+          <Link href="/register" className="mt-6 inline-flex items-center justify-center rounded-lg bg-[#fff] px-6 py-3 text-sm font-semibold text-[#0B1A2C] transition hover:bg-[#EEF2F7]">
+            Create free account
           </Link>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* Footer */}
-      <footer className="py-6 px-6 border-t border-slate-200 bg-white">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <span className="font-semibold text-sm text-slate-500">QuizPH</span>
-          <p className="text-xs text-slate-400">
-            &copy; {new Date().getFullYear()} QuizPH. Built for Philippine educators.
-          </p>
+      <footer className="border-t border-border px-4 py-8 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
+          <BrandLogo />
+          <div className="flex flex-col items-center gap-2 text-sm sm:items-end">
+            <nav className="flex gap-4 text-muted">
+              <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+              <Link href="/terms" className="hover:text-foreground">Terms</Link>
+            </nav>
+            <p className="text-muted">&copy; {new Date().getFullYear()} QuizPH. Made in the Philippines.</p>
+          </div>
         </div>
       </footer>
     </div>

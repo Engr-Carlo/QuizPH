@@ -7,7 +7,6 @@ import Link from "next/link";
 import { getAvatarUrl, normalizeAvatarId } from "@/lib/avatar-presets";
 import { CoverArt } from "@/components/dashboard/CoverArt";
 import { DashboardVideoCard } from "@/components/dashboard/VideoCard";
-import { HERO_PHOTO } from "@/components/dashboard/primitives";
 
 interface HistoryEntry {
   id: string;
@@ -96,36 +95,25 @@ export default function StudentDashboard() {
         </section>
 
         {/* ── Action hero ── */}
-        <section className="relative overflow-hidden rounded-xl border border-border shadow-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/85 to-ink/50" />
-          <div className="relative px-6 py-7 sm:px-8 sm:py-9">
+        <section className="rounded-xl bg-ink shadow-sm">
+          <div className="px-6 py-7 sm:px-8">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
               <div className="max-w-lg">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-white/60 mb-2">Student space</p>
-                <h1 className="text-3xl sm:text-4xl font-semibold text-white leading-tight tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
                   Ready, {firstName}?
                 </h1>
-                <p className="mt-2.5 text-sm text-white/70 leading-relaxed">
-                  Enter a 6-character session code to join your teacher&apos;s live quiz.
+                <p className="mt-2 text-sm text-white/70 leading-relaxed">
+                  Enter the 6-character code from your teacher to join a live quiz.
                 </p>
-                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <Link
-                    href="/student/join"
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#fff] px-5 py-2.5 text-sm font-semibold text-[#0B1A2C] shadow-sm transition hover:bg-[#EEF2F7]"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="5 3 19 12 5 21 5 3"/>
-                    </svg>
-                    Join a Quiz
-                  </Link>
-                  <span className="text-xs text-white/60 font-medium sm:pl-1">Fullscreen &middot; Anti-cheat &middot; Mobile-ready</span>
-                </div>
+                <Link
+                  href="/student/join"
+                  className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#fff] px-5 py-2.5 text-sm font-semibold text-[#0B1A2C] shadow-sm transition hover:bg-[#EEF2F7]"
+                >
+                  Join a quiz
+                </Link>
               </div>
 
-              {/* Real stats from history — only shown if we have history */}
-              {history.length > 0 ? (
+              {history.length > 0 && (
                 <div className="flex gap-3 xl:flex-col xl:gap-2 flex-shrink-0">
                   {(() => {
                     const finished = history.filter(e => e.isFinished);
@@ -133,51 +121,36 @@ export default function StudentDashboard() {
                       ? Math.round(finished.reduce((s, e) => s + (e.session.quiz.activeQuestionCount > 0 ? (e.score / e.session.quiz.activeQuestionCount) * 100 : 0), 0) / finished.length)
                       : null;
                     return [
-                      { label: "Sessions joined", value: history.length },
+                      { label: "Joined", value: history.length },
                       { label: "Completed", value: finished.length },
                       ...(avgPct !== null ? [{ label: "Avg score", value: `${avgPct}%` }] : []),
                     ].map(({ label, value }) => (
-                      <div key={label} className="rounded-lg border border-white/15 bg-white/10 backdrop-blur-sm px-4 py-3 min-w-[90px] xl:min-w-0 text-center">
+                      <div key={label} className="rounded-lg bg-white/10 px-4 py-3 min-w-[90px] xl:min-w-0 text-center">
                         <div className="text-2xl font-semibold text-white tabular-nums leading-none">{value}</div>
-                        <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-white/60 mt-1.5">{label}</div>
+                        <div className="text-xs text-white/60 mt-1.5">{label}</div>
                       </div>
                     ));
                   })()}
-                </div>
-              ) : (
-                <div className="flex-shrink-0 rounded-lg border border-white/15 bg-white/10 backdrop-blur-sm px-5 py-4 max-w-[220px]">
-                  <p className="text-sm font-semibold text-white leading-snug">No sessions yet</p>
-                  <p className="text-xs text-white/60 mt-1">Join your first quiz to see your stats here.</p>
                 </div>
               )}
             </div>
           </div>
         </section>
 
-        <section className="grid gap-4">
-          <div className="rounded-2xl border border-border/60 bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex items-center justify-between gap-3 mb-5">
-              <div>
-                <h2 className="text-sm font-bold text-foreground">Before you start</h2>
-                <p className="text-xs text-muted mt-0.5">What to keep in mind</p>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-warning/8 px-2.5 py-1 text-[11px] font-bold text-warning">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                Live monitoring
-              </span>
-            </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {RULES.map(({ icon, title, desc }) => (
-                <div key={title} className="rounded-xl border border-border/50 bg-surface/50 p-4">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/8 text-primary">
-                    {icon}
-                  </span>
-                  <p className="mt-3 text-sm font-bold text-foreground">{title}</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">{desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+        <section className="rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-sm font-semibold text-foreground">Secure mode quizzes</h2>
+          <p className="text-xs text-muted mt-0.5">Some teachers turn on secure mode. When they do:</p>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+            {RULES.map(({ icon, title, desc }) => (
+              <li key={title}>
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  {icon}
+                </span>
+                <p className="mt-2 text-sm font-semibold text-foreground">{title}</p>
+                <p className="mt-1 text-xs leading-5 text-muted">{desc}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Quiz History */}
@@ -252,23 +225,6 @@ export default function StudentDashboard() {
           title="How it works"
           description="A quick walkthrough of joining and answering."
         />
-
-        <section className="rounded-xl border border-border bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-foreground">What to expect</h2>
-          <p className="mt-0.5 mb-4 text-xs text-muted">On mobile, it&apos;s even better</p>
-          <div className="space-y-2">
-            {[
-              { n: "01", text: "Timer and progress stay visible throughout." },
-              { n: "02", text: "Large tap targets — easy one-hand navigation." },
-              { n: "03", text: "Controls pinned near your thumb for speed." },
-            ].map(({ n, text }) => (
-              <div key={n} className="flex items-start gap-3 rounded-lg bg-surface/60 px-3 py-2.5">
-                <span className="mt-0.5 w-5 flex-shrink-0 text-[10px] font-bold tabular-nums text-primary/70">{n}</span>
-                <p className="text-xs leading-5 text-muted">{text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
       </aside>
       </div>
     </DashboardLayout>

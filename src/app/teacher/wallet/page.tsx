@@ -9,7 +9,6 @@ import {
   FREE_MONTHLY_CREDIT_CENTAVOS,
 } from "@/lib/teacher-credit";
 import {
-  PREMIUM_PRICING_VERSION,
   PREMIUM_RATES_CENTAVOS,
 } from "@/lib/premium-session-pricing";
 import { CREDIT_PACKAGES } from "@/lib/credit-packages";
@@ -35,6 +34,7 @@ interface WalletData {
   reservedCentavos: number;
   transactions: WalletTransaction[];
   payments: TeacherPayment[];
+  paymentsAvailable: boolean;
 }
 
 interface TeacherPayment {
@@ -118,32 +118,30 @@ export default function TeacherWalletPage() {
       <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-              Virtual credits
-            </p>
-            <h1 className="mt-1 text-2xl font-black text-foreground">
-              Teacher Wallet
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Wallet
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-muted">
-              QuizPH credits fund premium anti-cheat. They are not real money and
-              cannot be withdrawn or transferred.
+              Credits are used for secure mode sessions. They cannot be withdrawn or transferred.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                document
-                  .getElementById("buy-paid-credits")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
-              }
-              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
-            >
-              Buy credits
-            </button>
+            {wallet?.paymentsAvailable && (
+              <button
+                type="button"
+                onClick={() =>
+                  document
+                    .getElementById("buy-paid-credits")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark"
+              >
+                Buy credits
+              </button>
+            )}
             <Link
               href="/teacher/my-quizzes"
-              className="rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-semibold text-foreground"
+              className="rounded-lg border border-border bg-white px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-surface"
             >
               Choose a quiz
             </Link>
@@ -181,12 +179,12 @@ export default function TeacherWalletPage() {
           <WalletCard
             label="Reserved"
             value={wallet ? money(wallet.reservedCentavos) : "—"}
-            hint="Held for active premium sessions"
+            hint="Held for active secure mode sessions"
           />
           <WalletCard
             label="Paid credits"
             value={wallet ? money(wallet.paidBalanceCentavos) : "—"}
-            hint="Buy credits to increase this balance"
+            hint="Credits you purchased"
           />
         </div>
 
@@ -203,34 +201,42 @@ export default function TeacherWalletPage() {
 
         <div id="buy-paid-credits" className="scroll-mt-24">
           <Panel
-            title="Buy paid credits"
-            subtitle="Secure hosted checkout powered by PayMongo"
+            title="Buy credits"
+            subtitle={wallet?.paymentsAvailable ? "Secure hosted checkout by PayMongo" : "Coming soon"}
           >
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {CREDIT_PACKAGES.map((creditPackage) => (
-                <button
-                  key={creditPackage.id}
-                  type="button"
-                  onClick={() => buyCredits(creditPackage.id)}
-                  disabled={Boolean(buyingPackage) || wallet?.entitlement.eligible === false}
-                  className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left transition hover:border-primary/50 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <p className="text-lg font-black text-primary">
-                    {money(creditPackage.creditsCentavos)}
-                  </p>
-                  <p className="mt-1 text-xs text-muted">
-                    {money(creditPackage.amountCentavos)} checkout
-                  </p>
-                  <p className="mt-3 text-xs font-semibold text-foreground">
-                    {buyingPackage === creditPackage.id ? "Opening…" : "Buy credits"}
-                  </p>
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-muted">
-              Payment methods are shown by PayMongo at checkout. QuizPH never sees
-              your GCash, Maya, bank, or card credentials.
-            </p>
+            {wallet && !wallet.paymentsAvailable ? (
+              <p className="text-sm text-muted">
+                Online payments are not available yet. Your free monthly credit still works for secure mode.
+              </p>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  {CREDIT_PACKAGES.map((creditPackage) => (
+                    <button
+                      key={creditPackage.id}
+                      type="button"
+                      onClick={() => buyCredits(creditPackage.id)}
+                      disabled={!wallet || Boolean(buyingPackage) || wallet.entitlement.eligible === false}
+                      className="rounded-lg border border-border bg-white p-4 text-left transition hover:border-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <p className="text-lg font-bold text-foreground">
+                        {money(creditPackage.creditsCentavos)}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        Pay {money(creditPackage.amountCentavos)}
+                      </p>
+                      <p className="mt-3 text-xs font-semibold text-primary">
+                        {buyingPackage === creditPackage.id ? "Opening…" : "Buy"}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-muted">
+                  Payment methods are shown by PayMongo at checkout. QuizPH never sees
+                  your GCash, Maya, bank, or card credentials.
+                </p>
+              </>
+            )}
           </Panel>
         </div>
 
@@ -282,8 +288,8 @@ export default function TeacherWalletPage() {
           </Panel>
 
           <Panel
-            title="Premium anti-cheat rates"
-            subtitle={`Pricing ${PREMIUM_PRICING_VERSION}`}
+            title="Secure mode rates"
+            subtitle="Charged only when you use secure mode"
           >
             <div className="space-y-3 text-sm">
               <RateRow label="Session fee" value={money(PREMIUM_RATES_CENTAVOS.baseSession)} />
@@ -292,7 +298,7 @@ export default function TeacherWalletPage() {
               <RateRow label="Each session minute" value={money(PREMIUM_RATES_CENTAVOS.sessionMinute)} />
             </div>
             <div className="mt-5 rounded-xl bg-surface p-3 text-xs leading-5 text-muted">
-              A premium session reserves its maximum estimate before it starts.
+              A secure mode session reserves its maximum estimate before it starts.
               If another student joins late, additional credit is reserved.
               The final charge uses actual elapsed session time, and unused
               reservation is released.
@@ -300,9 +306,9 @@ export default function TeacherWalletPage() {
           </Panel>
         </div>
 
-        <Panel
+        {Boolean(wallet?.paymentsAvailable || wallet?.payments.length) && <Panel
           title="Payment history"
-          subtitle="PayMongo checkouts and credit grants"
+          subtitle="Your credit purchases"
         >
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -371,7 +377,7 @@ export default function TeacherWalletPage() {
               </tbody>
             </table>
           </div>
-        </Panel>
+        </Panel>}
       </div>
     </DashboardLayout>
   );

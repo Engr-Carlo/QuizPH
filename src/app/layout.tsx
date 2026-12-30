@@ -10,8 +10,11 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "QuizPH - Smart Quiz Platform",
-  description: "A quiz platform with anti-cheat monitoring for Philippine educators",
+  title: {
+    default: "QuizPH — Online quizzes for Filipino classrooms",
+    template: "%s · QuizPH",
+  },
+  description: "Create quizzes, share a join code, monitor progress live and get automatic grading. Made for Philippine teachers.",
 };
 
 export default function RootLayout({

@@ -171,7 +171,7 @@ export default function SettingsPage() {
           <p className="mt-1 text-sm text-muted">Edit your personal details, password, and avatar.</p>
         </div>
 
-        <div className="rounded-[28px] bg-card border border-border p-6 shadow-sm">
+        <div className="rounded-xl bg-card border border-border p-6 shadow-sm">
           <div className="mb-6 flex items-center gap-4 rounded-2xl bg-surface border border-border/60 p-4">
             <img
               src={getAvatarUrl(selectedAvatar)}

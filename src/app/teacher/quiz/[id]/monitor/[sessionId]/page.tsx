@@ -6,6 +6,7 @@ import { getPusherClient } from "@/lib/pusher-client";
 import { formatTime } from "@/lib/utils";
 import SessionJoinQr from "@/components/SessionJoinQr";
 import Link from "next/link";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 interface ViolationEvent {
@@ -48,10 +49,7 @@ interface SessionData {
 const VIOLATION_META: Record<string, { label: string; short: string; color: string; bg: string }> = {
   FULLSCREEN_EXIT:    { label: "Fullscreen Exit",    short: "Fullscrn",  color: "text-danger",  bg: "bg-danger/10" },
   TAB_SWITCH:         { label: "Tab Switch",         short: "Tab Sw",    color: "text-warning", bg: "bg-warning/10" },
-  RIGHT_CLICK:        { label: "Right Click",        short: "R-Click",   color: "text-accent",  bg: "bg-accent/10" },
-  DEVTOOLS:           { label: "DevTools",            short: "DevTool",   color: "text-danger",  bg: "bg-danger/10" },
   COPY_PASTE:         { label: "Copy / Paste",       short: "C/Paste",   color: "text-warning", bg: "bg-warning/10" },
-  SCREENSHOT_ATTEMPT: { label: "Screenshot Attempt", short: "Scrnshot",  color: "text-danger",  bg: "bg-danger/10" },
 };
 
 const AVATAR_COLORS = ["bg-primary", "bg-secondary", "bg-accent", "bg-success", "bg-warning"];
@@ -97,6 +95,7 @@ export default function MonitorPage() {
   const params = useParams();
   const sessionId = params.sessionId as string;
   const quizId = params.id as string;
+  const [confirm, confirmDialog] = useConfirm();
 
   const [sessionData, setSessionData] = useState<SessionData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -132,10 +131,11 @@ export default function MonitorPage() {
       if (res.status === 402) {
         const required = ((payload?.requiredCentavos ?? 0) / 100).toFixed(2);
         const available = ((payload?.availableCentavos ?? 0) / 100).toFixed(2);
-        const startBasic = window.confirm(
-          `Premium anti-cheat needs ₱${required}, but only ₱${available} is available.\n\n` +
-          "Start this session in basic mode without anti-cheat instead?",
-        );
+        const startBasic = await confirm({
+          title: "Not enough credit for secure mode",
+          message: `Secure mode needs ₱${required}, but only ₱${available} is available. You can start this session without secure mode instead.`,
+          confirmLabel: "Start without secure mode",
+        });
         if (startBasic) {
           const basicRes = await fetch(`/api/sessions/${sessionId}`, {
             method: "PATCH",
@@ -449,6 +449,7 @@ export default function MonitorPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      {confirmDialog}
 
       {/* ── Top header ── */}
       <header className="bg-card border-b border-border px-6 py-3.5 flex items-center justify-between flex-shrink-0 shadow-sm">

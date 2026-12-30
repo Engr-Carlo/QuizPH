@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 interface TeacherWallet {
   id: string;
@@ -72,6 +73,7 @@ export default function AdminWalletsPage() {
   const [eligibility, setEligibility] = useState("ALL");
   const [setupNeeded, setSetupNeeded] = useState(false);
   const [settingUp, setSettingUp] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
@@ -98,9 +100,11 @@ export default function AdminWalletsPage() {
   }, [load]);
 
   async function grantEligibleTeachers() {
-    const confirmed = window.confirm(
-      "Grant the current month's ₱100 free credit to every eligible teacher who has not received it yet?",
-    );
+    const confirmed = await confirm({
+      title: "Grant monthly credit?",
+      message: "Every eligible teacher who has not received this month's ₱100 free credit will get it.",
+      confirmLabel: "Grant credit",
+    });
     if (!confirmed) return;
 
     setGranting(true);
@@ -154,6 +158,7 @@ export default function AdminWalletsPage() {
 
   return (
     <DashboardLayout>
+      {confirmDialog}
       <div className="mx-auto max-w-7xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

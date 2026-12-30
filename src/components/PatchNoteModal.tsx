@@ -35,7 +35,7 @@ export default function PatchNoteModal({ noteId, title, body, onDismiss }: Props
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center px-4 bg-slate-950/80 backdrop-blur-sm">
       <div
-        className="w-full max-w-lg rounded-[20px] bg-card border border-border shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-xl bg-card border border-border shadow-2xl overflow-hidden"
         style={{ animation: "pnm-in 0.22s ease" }}
       >
         {/* Header */}

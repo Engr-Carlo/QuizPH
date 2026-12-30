@@ -302,7 +302,7 @@ export default function AdminBugReportsPage() {
         ) : (
           <div className="grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)] lg:items-stretch">
             <aside className={`${selectedId ? "hidden lg:block" : "block"} lg:self-stretch`}>
-              <div className="h-full overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_40px_-30px_rgba(15,23,42,0.35)] dark:border-slate-800 dark:bg-slate-900/80">
+              <div className="h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
                 <div className="flex gap-1 border-b border-slate-100 bg-slate-50/70 p-2 dark:border-slate-800 dark:bg-slate-950/60">
                   {filters.map((item) => (
                     <button
@@ -381,7 +381,7 @@ export default function AdminBugReportsPage() {
 
             <section className={`${selectedId ? "block" : "hidden lg:block"}`}>
               {selected ? (
-                <div className="h-full overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_40px_-30px_rgba(15,23,42,0.35)] dark:border-slate-800 dark:bg-slate-900/80">
+                <div className="h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
                   <div className="border-b border-slate-100 bg-gradient-to-r from-primary/6 via-white to-slate-50 p-5 dark:border-slate-800 dark:from-primary/5 dark:via-slate-900 dark:to-slate-900">
                     <button
                       type="button"
@@ -586,7 +586,7 @@ export default function AdminBugReportsPage() {
                   </div>
                 </div>
               ) : (
-                <div className="flex min-h-[320px] items-center justify-center rounded-[28px] border border-dashed border-slate-300 bg-white text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
+                <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
                   Select a ticket to view the conversation.
                 </div>
               )}

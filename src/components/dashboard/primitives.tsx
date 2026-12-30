@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-// Same photograph used on the sign-in page, kept for brand continuity.
-export const HERO_PHOTO =
-  "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?auto=format&fit=crop&w=1600&q=80";
-
 export const buttonPrimary =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-primary-dark";
 export const buttonSecondary =
@@ -30,10 +26,7 @@ export function HeroBanner({
   children?: ReactNode;
 }) {
   return (
-    <section className={cn("relative overflow-hidden rounded-xl border border-border shadow-sm", className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/85 to-ink/50" />
+    <section className={cn("relative overflow-hidden rounded-xl bg-ink shadow-sm", className)}>
       <div className="relative flex flex-col gap-5 px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="min-w-0">
           {eyebrow && <p suppressHydrationWarning className="text-xs font-medium uppercase tracking-[0.14em] text-white/60">{eyebrow}</p>}

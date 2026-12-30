@@ -72,6 +72,21 @@ html.dark select {
 html.dark .bg-white\/10 { background-color: rgba(255,255,255,0.06) !important; }
 html.dark .bg-white\/12 { background-color: rgba(255,255,255,0.08) !important; }
 
+@theme {
+  /* Tighter, consistent corners and softer elevation across the whole app */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+  --shadow-sm: 0 1px 2px 0 rgb(15 27 45 / 0.06);
+  --shadow-md: 0 2px 8px -2px rgb(15 27 45 / 0.08);
+  --shadow-lg: 0 6px 20px -6px rgb(15 27 45 / 0.12);
+  --shadow-xl: 0 12px 32px -10px rgb(15 27 45 / 0.16);
+  --shadow-2xl: 0 20px 48px -16px rgb(15 27 45 / 0.24);
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-ink: var(--ink);
@@ -165,7 +180,7 @@ body {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
 }
 
 /* Live indicator */
@@ -213,30 +228,6 @@ body {
 }
 .lobby-pop {
   animation: lobby-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-/* ── ECG / biometric monitor ─────────────────────────────────────────── */
-@keyframes ecg-slide {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-.ecg-scroll {
-  animation: ecg-slide var(--ecg-duration, 0.77s) linear infinite;
-  will-change: transform;
-}
-
-/* Double-beat (lub-dub) heart pulse matching live BPM */
-@keyframes heart-pulse {
-  0%,  100% { transform: scale(1);    filter: none; }
-  8%         { transform: scale(1.6);  filter: drop-shadow(0 0 6px #ef4444cc); }
-  22%        { transform: scale(1.15); filter: none; }
-  38%        { transform: scale(1.5);  filter: drop-shadow(0 0 4px #ef4444aa); }
-  52%        { transform: scale(1);    filter: none; }
-}
-.heart-pulse {
-  display: inline-block;
-  animation: heart-pulse var(--beat-period, 0.77s) ease-in-out infinite;
-  transform-origin: center;
 }
 
 /* ── Rank-overtake — aggressive golden glow ─────────────────────────── */
