@@ -81,6 +81,38 @@ export async function DELETE(
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
+  let paymentHistory = 0;
+  try {
+    paymentHistory = await prisma.payment.count({
+      where: { userId },
+    });
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : "";
+    if (code === "P2021" || code === "P2022") {
+      return NextResponse.json(
+        {
+          error:
+            "Payment history could not be checked. Set up the payment database schema before deleting accounts.",
+          code: "PAYMENT_SCHEMA_MISSING",
+        },
+        { status: 503 },
+      );
+    }
+    throw error;
+  }
+  if (paymentHistory > 0) {
+    return NextResponse.json(
+      {
+        error:
+          "This account has payment history and cannot be deleted. Deactivate it instead.",
+      },
+      { status: 409 },
+    );
+  }
+
   const activePremiumParticipation = await prisma.quizSession.count({
     where: {
       status: "ACTIVE",

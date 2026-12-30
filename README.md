@@ -62,3 +62,27 @@ Set these in `.env` (or Vercel Environment Variables):
 
 - In development, if SMTP is not configured, the app logs a preview code in server logs and may return it in API response for testing.
 - Use `npx prisma generate` after schema changes if needed.
+
+## PayMongo Credit Purchases
+
+PayMongo is integrated through hosted Checkout. Use PayMongo test keys first:
+
+- `PAYMONGO_MODE=test`
+- `PAYMONGO_SECRET_KEY=sk_test_...`
+- `PAYMONGO_WEBHOOK_SECRET=whsk_...`
+- `PAYMONGO_APP_URL=https://your-domain`
+- Optional: `PAYMONGO_PAYMENT_METHOD_TYPES=gcash,paymaya,qrph,card`
+
+Register this PayMongo webhook in Sandbox and subscribe to:
+
+- `checkout_session.payment.paid`
+- `payment.refunded`
+- `payment.refund.updated`
+
+```text
+https://your-domain/api/payments/paymongo/webhook
+```
+
+Never expose PayMongo secret values with `NEXT_PUBLIC_` variables. The browser
+only receives the hosted checkout URL. Live mode requires `PAYMONGO_MODE=live`
+and a live `sk_live_...` key.

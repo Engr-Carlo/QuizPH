@@ -437,12 +437,9 @@ export async function endQuizSessionWithBilling(
       charge.totalCentavos,
     );
     const paidCharge = charge.totalCentavos - freeCharge;
-    if (paidCharge > wallet.paidBalanceCentavos) {
-      throw new SessionBillingError(
-        "Wallet balances could not cover the reserved session charge.",
-        409,
-      );
-    }
+    // A PayMongo refund can reduce paid credits after an active session has
+    // already reserved them. Honor the reservation and carry the resulting
+    // paid-credit debt forward; future purchases naturally repay it.
 
     const updatedWallet = await transaction.teacherWallet.update({
       where: { id: wallet.id },

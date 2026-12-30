@@ -10,6 +10,7 @@ enum WalletTransactionType {
   SESSION_RELEASE
   ADMIN_ADJUSTMENT
   PAID_CREDIT
+  PAYMENT_REFUND
 }
 
 enum SessionBillingStatus {
@@ -17,6 +18,18 @@ enum SessionBillingStatus {
   RESERVED
   SETTLED
   RELEASED
+}
+
+enum PaymentProvider {
+  PAYMONGO
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
 }
 
 datasource db {
@@ -113,6 +126,7 @@ model User {
   routeLogUsers       RouteLogUser[]
   videoViews          VideoView[]
   wallet              TeacherWallet?
+  payments            Payment[]
 
   @@index([lastSeenAt])
 }
@@ -315,8 +329,11 @@ model WalletTransaction {
   walletId String
   wallet   TeacherWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
 
+  paymentId String?
+
   @@index([walletId, createdAt])
   @@index([sessionId])
+  @@index([paymentId])
 }
 
 model WalletMonthlyGrant {
@@ -330,6 +347,50 @@ model WalletMonthlyGrant {
 
   @@unique([walletId, monthKey])
   @@index([monthKey])
+}
+
+model Payment {
+  id                        String          @id @default(cuid())
+  provider                  PaymentProvider @default(PAYMONGO)
+  status                    PaymentStatus   @default(PENDING)
+  packageId                 String
+  amountCentavos            Int
+  creditsCentavos           Int
+  refundedCentavos          Int             @default(0)
+  currency                  String          @default("PHP")
+  providerCheckoutSessionId String?         @unique
+  providerPaymentId         String?         @unique
+  referenceNumber           String          @unique
+  checkoutUrl               String?
+  paymentMethod             String?
+  livemode                  Boolean
+  failureReason             String?
+  paidAt                    DateTime?
+  expiredAt                 DateTime?
+  createdAt                 DateTime        @default(now())
+  updatedAt                 DateTime        @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([providerCheckoutSessionId])
+}
+
+model PayMongoEvent {
+  id          String   @id @default(cuid())
+  digest      String   @unique
+  eventType   String
+  resourceId  String?  @unique
+  livemode    Boolean
+  payload     String
+  processedAt DateTime @default(now())
+
+  paymentId String?
+
+  @@index([eventType, processedAt])
+  @@index([paymentId])
 }
 
 model Answer {

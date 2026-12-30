@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
+import BrandLogo from "@/components/BrandLogo";
 import { getAvatarUrl } from "@/lib/avatar-presets";
 
 // ── SVG Icons ──────────────────────────────────────────────────────────────
@@ -277,21 +278,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* ── Mobile top bar ── */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-ink lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
-          <Link href={homeHref} className="flex items-center gap-2.5">
-            <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#2F66B5]"
-            >
-              <span className="text-white font-bold text-sm">Q</span>
-            </div>
-            <div>
-              <span className="block text-sm font-extrabold text-white tracking-tight">QuizPH</span>
-              {pageTitle && (
-                <span className="block text-[10px] font-medium text-slate-400">
-                  {pageTitle}
-                </span>
-              )}
-            </div>
-          </Link>
+          <div>
+            <BrandLogo inverted href={homeHref} />
+            {pageTitle && (
+              <span className="mt-0.5 block text-[10px] font-medium text-slate-400">
+                {pageTitle}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setMobileNavOpen((open) => !open)}
@@ -323,17 +317,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         {/* Logo */}
         <div className="px-5 pt-6 pb-5">
-          <Link href={homeHref} className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#2F66B5]"
-            >
-              <span className="text-white font-bold text-sm">Q</span>
-            </div>
-            <div>
-              <span className="block text-base font-semibold text-white tracking-tight">QuizPH</span>
-              <span className="block text-[10px] font-medium text-slate-500 leading-tight">Quiz sessions for focus</span>
-            </div>
-          </Link>
+          <BrandLogo inverted href={homeHref} />
         </div>
 
         {/* Divider */}

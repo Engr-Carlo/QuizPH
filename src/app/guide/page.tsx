@@ -1,17 +1,18 @@
 "use client";
 
 import DashboardLayout from "@/components/DashboardLayout";
+import { PageHeader } from "@/components/dashboard/primitives";
 
 const TEACHER_STEPS = [
   {
     step: "01",
     title: "Create a Quiz",
-    desc: `Go to "My Quizzes" and click "Create Quiz". Enter a title, set the timer (minutes and seconds), choose how questions are selected (all, random draw, or manual), and enable anti-cheat if needed.`,
+    desc: `Go to "My Quizzes" and click "Create Quiz". Enter a title, set the timer (minutes and seconds), choose how questions are selected (all, random draw, or manual), and turn on secure mode if needed.`,
   },
   {
     step: "02",
     title: "Add Questions",
-    desc: "Inside the quiz editor, add Multiple Choice, True/False, or Short Answer questions. Organise them by topic. Mark the correct answer for automatic scoring.",
+    desc: "Inside the quiz editor, add Multiple Choice, True/False, Short Answer, or Math questions. Organise them by topic. Mark the correct answer for automatic scoring.",
   },
   {
     step: "03",
@@ -21,7 +22,7 @@ const TEACHER_STEPS = [
   {
     step: "04",
     title: "Monitor Live",
-    desc: `Click "Monitor Live" on any active session to see who has joined, their progress, and any anti-cheat violations in real time.`,
+    desc: `Click "Monitor Live" on any active session to see who has joined, their progress, and any secure mode violations in real time.`,
   },
   {
     step: "05",
@@ -39,7 +40,7 @@ const STUDENT_STEPS = [
   {
     step: "02",
     title: "Join the Quiz",
-    desc: `Go to "Join a Quiz", type or paste the code into the boxes, and tap "Join Quiz". Read the Academic Integrity Notice and tap "I Understand" to proceed.`,
+    desc: `Go to "Join a Quiz", type or paste the code into the boxes, and tap "Join quiz". If the quiz uses secure mode, read the notice and tap "I understand, enter quiz".`,
   },
   {
     step: "03",
@@ -49,7 +50,7 @@ const STUDENT_STEPS = [
   {
     step: "04",
     title: "Answer Questions",
-    desc: "Tap an option to answer MCQ / True-False questions. Type into the text box for Short Answer questions. Use the question rail on the right to jump between items.",
+    desc: "Tap an option for multiple choice and true/false. Type your answer for short answer and math questions. If your teacher allows skipping, use the question list to jump between items.",
   },
   {
     step: "05",
@@ -108,7 +109,7 @@ const FAQ = [
   },
   {
     q: "Can I go back to a previous question?",
-    a: "Yes. Use the Prev button or tap any number in the question rail. Your answer for the current question is saved before jumping.",
+    a: "Yes, if your teacher allows skipping. Use the Prev button or the question list. Your current answer is saved before moving.",
   },
   {
     q: "How are Short Answer questions graded?",
@@ -124,21 +125,17 @@ export default function GuidePage() {
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-4xl space-y-8 pb-12">
-        {/* Hero */}
-        <div className="rounded-[28px] bg-primary px-6 py-8 text-white shadow-sm sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/65">Documentation</p>
-          <h1 className="mt-2 text-3xl font-black sm:text-4xl">QuizPH Guide</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/78 sm:text-base">
-            Everything you need to know — whether you&apos;re a teacher setting up an assessment or a student joining your first quiz.
-          </p>
-        </div>
+        <PageHeader
+          title="Guide"
+          description="For teachers setting up an assessment and students joining their first quiz."
+        />
 
         {/* Teacher Steps */}
         <section>
           <h2 className="mb-4 text-lg font-black text-foreground">For Teachers</h2>
           <div className="space-y-3">
             {TEACHER_STEPS.map(({ step, title, desc }) => (
-              <div key={step} className="flex gap-4 rounded-[20px] border border-border/70 bg-white p-4 sm:p-5">
+              <div key={step} className="flex gap-4 rounded-xl border border-border bg-white p-4 sm:p-5">
                 <span className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-sm font-black text-primary">
                   {step}
                 </span>
@@ -156,7 +153,7 @@ export default function GuidePage() {
           <h2 className="mb-4 text-lg font-black text-foreground">For Students</h2>
           <div className="space-y-3">
             {STUDENT_STEPS.map(({ step, title, desc }) => (
-              <div key={step} className="flex gap-4 rounded-[20px] border border-border/70 bg-white p-4 sm:p-5">
+              <div key={step} className="flex gap-4 rounded-xl border border-border bg-white p-4 sm:p-5">
                 <span className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-success/10 text-sm font-black text-success">
                   {step}
                 </span>
@@ -171,11 +168,11 @@ export default function GuidePage() {
 
         {/* Anti-cheat */}
         <section>
-          <h2 className="mb-1 text-lg font-black text-foreground">Anti-Cheat System</h2>
-          <p className="mb-4 text-sm text-muted">Enabled per quiz by the teacher. All violations are logged and visible to the teacher in real time.</p>
+          <h2 className="mb-1 text-lg font-bold text-foreground">Secure mode</h2>
+          <p className="mb-4 text-sm text-muted">Turned on per quiz by the teacher. Violations are logged and visible to the teacher in real time.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {ANTI_CHEAT_RULES.map(({ icon, title, desc }) => (
-              <div key={title} className="rounded-[20px] border border-border/70 bg-white p-4">
+              <div key={title} className="rounded-xl border border-border bg-white p-4">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">{icon}</span>
                 <p className="mt-2 font-bold text-foreground">{title}</p>
                 <p className="mt-1 text-sm leading-5 text-muted">{desc}</p>
@@ -189,7 +186,7 @@ export default function GuidePage() {
           <h2 className="mb-4 text-lg font-black text-foreground">Frequently Asked Questions</h2>
           <div className="space-y-3">
             {FAQ.map(({ q, a }) => (
-              <div key={q} className="rounded-[20px] border border-border/70 bg-white p-4 sm:p-5">
+              <div key={q} className="rounded-xl border border-border bg-white p-4 sm:p-5">
                 <p className="font-bold text-foreground">{q}</p>
                 <p className="mt-1.5 text-sm leading-6 text-muted">{a}</p>
               </div>

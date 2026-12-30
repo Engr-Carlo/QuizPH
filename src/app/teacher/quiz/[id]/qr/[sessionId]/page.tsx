@@ -84,7 +84,7 @@ export default function TeacherSessionQrPage() {
   return (
     <DashboardLayout>
       <div className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-4 py-10">
-        <div className="w-full overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_32px_80px_-20px_rgba(15,23,42,0.18)]">
+        <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md">
           {/* Header strip with the session code front and center */}
           <div className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-primary/90 px-8 py-7 text-center">
             <span

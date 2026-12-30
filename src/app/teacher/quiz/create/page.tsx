@@ -381,8 +381,8 @@ export default function CreateQuizPage() {
             <ToggleRow
               checked={antiCheatEnabled}
               onChange={setAntiCheatEnabled}
-              label="Anti-cheat monitoring"
-              description="Flags fullscreen exits, tab switches, right-clicks, clipboard use, and devtools during live sessions."
+              label="Secure mode (uses credits)"
+              description="Requires fullscreen and flags fullscreen exits, tab switches and copy/paste during live sessions."
             />
             <div className="border-t border-border/70" />
             <ToggleRow

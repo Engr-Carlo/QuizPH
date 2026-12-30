@@ -137,12 +137,6 @@ function StudentQuizContent() {
   });
   const [lockedQuestionIds, setLockedQuestionIds] = useState<Set<string>>(new Set());
 
-  // ── Fake biometrics (psychological pressure display) ──────────────────
-  const [heartRate, setHeartRate] = useState(78);
-  const [spo2, setSpo2] = useState(98);
-  const heartRateRef = useRef(78);
-  const timeLeftRef = useRef(0);
-
   // Restore timer state from sessionStorage on mount — prevents timer flash on refresh
   useEffect(() => {
     if (!participantId) return;
@@ -610,36 +604,6 @@ function StudentQuizContent() {
 
   // 4. Screenshot prevention — removed (browser APIs cannot block OS-level screenshots)
 
-  // ── Biometrics simulation ──────────────────────────────────────────────
-
-  // Mirror timeLeft into a ref so the vitals interval reads the latest value
-  // without including timeLeft in the effect deps (avoids re-creating every second).
-  useEffect(() => { timeLeftRef.current = timeLeft; }, [timeLeft]);
-
-  // Fake heart-rate / SpO₂ — escalates as time pressure builds.
-  useEffect(() => {
-    if (status !== "active") return;
-    const duration = sessionData?.quiz.duration ?? 600;
-
-    const updateVitals = () => {
-      const tl = timeLeftRef.current;
-      const progress = Math.max(0, Math.min(1, 1 - tl / duration));
-      const stressMul = tl < 60 ? 1.48 : tl < 120 ? 1.24 : 1.0;
-      const baseHR = Math.round(72 + (118 - 72) * progress * stressMul);
-      const noise = Math.round((Math.random() - 0.3) * 16);
-      const newHR = Math.min(140, Math.max(64, baseHR + noise));
-      heartRateRef.current = newHR;
-      setHeartRate(newHR);
-      const spo2Base = progress > 0.65 ? 95.2 : 97.8;
-      const spo2Noise = (Math.random() - 0.5) * 3;
-      setSpo2(Math.min(99, Math.max(91, Math.round(spo2Base + spo2Noise))));
-    };
-
-    updateVitals();
-    const iv = setInterval(updateVitals, 2800);
-    return () => clearInterval(iv);
-  }, [status, sessionData?.quiz.duration]);
-
   const persistCheckpointDraft = useCallback(() => {
     if (!participantId) return;
 
@@ -1058,46 +1022,37 @@ function StudentQuizContent() {
   // WAITING state
   if (status === "waiting") {
     return (
-      <div className="min-h-screen bg-surface px-4 py-6 sm:px-6">
-        <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-4xl items-center justify-center">
-          <div className="w-full overflow-hidden rounded-[32px] bg-primary p-6 text-white shadow-lg sm:p-8">
-            <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-end">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/65">Queued and ready</p>
-                <h1 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">{sessionData.quiz.title}</h1>
-                <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white/88 backdrop-blur">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-300 animate-pulse" />
-                  Waiting for your teacher to start the quiz
-                </p>
-                <div className="mt-5 flex flex-wrap gap-3 text-sm">
-                  <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-                    <div className="text-[10px] uppercase tracking-[0.2em] text-white/60">Session code</div>
-                    <div className="mt-1 font-mono text-2xl font-black tracking-[0.2em]">{sessionData.code}</div>
-                  </div>
-                  <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-                    <div className="text-[10px] uppercase tracking-[0.2em] text-white/60">Question set</div>
-                    <div className="mt-1 text-lg font-black">{sessionData.quiz.activeQuestionCount} questions</div>
-                  </div>
-                  <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-                    <div className="text-[10px] uppercase tracking-[0.2em] text-white/60">Duration</div>
-                    <div className="mt-1 text-lg font-black">{Math.max(1, Math.floor(sessionData.quiz.duration / 60))} min</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-[28px] border border-white/15 bg-white/10 p-5 backdrop-blur">
-                <div className="w-14 h-14 rounded-2xl bg-white/12 flex items-center justify-center mb-4">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                  </svg>
-                </div>
-                <h2 className="text-lg font-black">Stay on this screen</h2>
-                <p className="mt-2 text-sm leading-6 text-white/76">
-                  Once the teacher starts, your mobile-friendly fullscreen quiz launches immediately with your assigned question set.
-                </p>
-              </div>
-            </div>
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4 py-8">
+        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+          <div className="border-b border-border px-6 py-6 text-center">
+            <p className="inline-flex items-center gap-2 text-sm font-medium text-muted">
+              <span className="h-2 w-2 rounded-full bg-success pulse-dot" />
+              Waiting for your teacher to start
+            </p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground">{sessionData.quiz.title}</h1>
           </div>
+          <dl className="grid grid-cols-3 divide-x divide-border text-center">
+            <div className="px-2 py-4">
+              <dt className="text-xs text-muted">Code</dt>
+              <dd className="mt-1 font-mono text-base font-semibold tracking-wider text-foreground">{sessionData.code}</dd>
+            </div>
+            <div className="px-2 py-4">
+              <dt className="text-xs text-muted">Questions</dt>
+              <dd className="mt-1 text-base font-semibold tabular-nums text-foreground">{sessionData.quiz.activeQuestionCount}</dd>
+            </div>
+            <div className="px-2 py-4">
+              <dt className="text-xs text-muted">{sessionData.quiz.timerType === "PER_QUESTION" ? "Per question" : "Time limit"}</dt>
+              <dd className="mt-1 text-base font-semibold tabular-nums text-foreground">
+                {sessionData.quiz.timerType === "PER_QUESTION"
+                  ? `${sessionData.quiz.duration}s`
+                  : `${Math.max(1, Math.floor(sessionData.quiz.duration / 60))} min`}
+              </dd>
+            </div>
+          </dl>
+          <p className="border-t border-border bg-surface px-6 py-4 text-center text-sm text-muted">
+            Keep this screen open. The quiz starts automatically
+            {sessionData.quiz.antiCheatEnabled ? " in secure fullscreen mode" : ""}.
+          </p>
         </div>
       </div>
     );
@@ -1106,57 +1061,44 @@ function StudentQuizContent() {
   // FINISHED state
   if (status === "finished") {
     return (
-      <div className="min-h-screen bg-surface px-4 py-6 sm:px-6">
-        <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-3xl items-center justify-center">
-          <div className="w-full rounded-[32px] border border-emerald-200/80 bg-white/92 p-6 text-center shadow-[0_28px_70px_rgba(16,185,129,0.14)] backdrop-blur sm:p-8">
-          <div className="w-16 h-16 rounded-full bg-success/10 text-success flex items-center justify-center mx-auto mb-4">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4 py-8">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-white p-6 text-center shadow-sm sm:p-8">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
             </svg>
           </div>
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-success/70">
-            {alreadyCompleted ? "Already submitted" : "Completed"}
-          </p>
-          <h1 className="mt-2 text-3xl font-black text-foreground sm:text-4xl">
-            {alreadyCompleted ? "You already completed this quiz" : "Quiz Complete"}
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {alreadyCompleted ? "You already completed this quiz" : "Quiz submitted"}
           </h1>
-          <p className="mt-2 text-sm text-muted sm:text-base">
+          <p className="mt-1.5 text-sm text-muted">
             {alreadyCompleted
-              ? "This attempt was already submitted and saved. Your score is below."
+              ? "This attempt was already saved. Your score is below."
               : sessionData.quiz.title}
           </p>
           {score !== null && (
-            <div className="mb-6 mt-6 rounded-[28px] bg-surface border border-border p-8">
-              <div className="text-5xl font-black text-primary mb-2">
-                {score}/{totalPossiblePoints}
+            <div className="my-6 rounded-xl border border-border bg-surface py-6">
+              <div className="text-4xl font-bold tabular-nums text-foreground">
+                {score}<span className="text-muted">/{totalPossiblePoints}</span>
               </div>
-              <div className="text-muted font-medium">
+              <div className="mt-1 text-sm text-muted">
                 {totalPossiblePoints > 0
                   ? Math.round((score / totalPossiblePoints) * 100)
-                  : 0}% Accuracy
+                  : 0}% correct
               </div>
             </div>
           )}
           {sessionData.quiz.antiCheatEnabled && warningCount > 0 && (
-            <div className="mb-5 rounded-[20px] border border-danger/25 bg-danger/6 px-5 py-4 text-left">
-              <div className="flex items-center gap-2 mb-2">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-danger flex-shrink-0">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-                <p className="text-sm font-bold text-danger">Anti-Cheat Report</p>
-              </div>
-              <p className="text-sm text-danger font-semibold">
-                🚨 {warningCount} violation{warningCount > 1 ? "s" : ""} reported to your teacher
-              </p>
-            </div>
+            <p className="mb-5 rounded-lg border border-danger/25 bg-danger/5 px-4 py-3 text-left text-sm text-danger">
+              {warningCount} secure-mode violation{warningCount > 1 ? "s were" : " was"} reported to your teacher.
+            </p>
           )}
           <a
             href="/student"
-            className="inline-flex items-center justify-center rounded-2xl px-6 py-3.5 text-sm font-black text-white bg-primary shadow-sm transition hover:-translate-y-0.5"
+            className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
           >
-            Back to Dashboard
+            Back to dashboard
           </a>
-          </div>
         </div>
       </div>
     );
@@ -1178,7 +1120,6 @@ function StudentQuizContent() {
     const value = answers[question.id];
     return typeof value === "string" && value.trim().length > 0;
   }).length;
-  const questionProgress = sessionData.quiz.activeQuestionCount > 0 ? ((currentIndex + 1) / sessionData.quiz.activeQuestionCount) * 100 : 0;
   const answerProgress = sessionData.quiz.activeQuestionCount > 0 ? (answeredCount / sessionData.quiz.activeQuestionCount) * 100 : 0;
   const canGoNext = currentIndex < questions.length - 1;
   // Prev is allowed only if not on first question, skip is enabled, and the previous question's timer hasn't expired
@@ -1195,11 +1136,6 @@ function StudentQuizContent() {
   const secureModeMessage = focusLost || warningCount > 0
     ? "The quiz was covered because fullscreen or focus was lost. Your teacher has been notified. Return to secure mode to continue."
     : "This quiz is protected. Question content stays hidden until fullscreen is active on this device.";
-
-  // Biometrics derived display values
-  const hrColor = heartRate > 108 ? "#f87171" : heartRate > 88 ? "#facc15" : "#34d399";
-  const spo2Color = spo2 < 95 ? "#f87171" : spo2 < 97 ? "#facc15" : "#60a5fa";
-  const beatPeriod = `${(60 / heartRate).toFixed(2)}s`;
 
   return (
     <div
@@ -1222,7 +1158,7 @@ function StudentQuizContent() {
             <p className="text-slate-400 text-sm mb-6 max-w-xs mx-auto leading-6">
               iPhone&apos;s Safari doesn&apos;t support fullscreen. Add QuizPH to your Home Screen — it opens without the browser bar, enabling secure mode automatically.
             </p>
-            <div className="bg-white/8 rounded-[20px] border border-white/10 p-5 text-left space-y-4 mb-6">
+            <div className="bg-white/8 rounded-xl border border-white/10 p-5 text-left space-y-4 mb-6">
               <div className="flex items-start gap-3">
                 <span className="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-black flex-shrink-0 mt-0.5">1</span>
                 <div>
@@ -1274,7 +1210,7 @@ function StudentQuizContent() {
           </p>
           {warningCount > 0 && (
             <p className="text-danger text-sm font-bold mb-3 px-4 py-2 rounded-xl bg-danger/15 border border-danger/30">
-              ⚠️ {warningCount} violation{warningCount > 1 ? "s" : ""} recorded — your teacher can see this
+              {warningCount} violation{warningCount > 1 ? "s" : ""} recorded — your teacher can see this
             </p>
           )}
           {secureModeError && (
@@ -1294,14 +1230,14 @@ function StudentQuizContent() {
       {/* Warning Modal */}
       {sessionData.quiz.antiCheatEnabled && warningVisible && !secureModeBlocked && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/72 px-4 backdrop-blur-sm">
-          <div className="mx-4 max-w-md rounded-[28px] bg-white p-7 text-center shadow-2xl">
+          <div className="mx-4 max-w-md rounded-xl bg-white p-7 text-center shadow-2xl">
             <div className="w-14 h-14 rounded-full bg-danger/10 text-danger flex items-center justify-center mx-auto mb-4">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
               </svg>
             </div>
             <h2 className="text-xl font-bold text-danger mb-2">
-              {warningCount <= 1 ? "You left the quiz window" : "Warning: Cheating Detected!"}
+              {warningCount <= 1 ? "You left the quiz window" : "Multiple violations recorded"}
             </h2>
             <p className="text-muted mb-4">
               {warningCount <= 1
@@ -1321,123 +1257,44 @@ function StudentQuizContent() {
         </div>
       )}
       <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-3 pb-28 pt-3 sm:px-5 sm:pb-8 sm:pt-5 lg:px-8">
-        <header className="sticky top-3 z-20 rounded-[24px] border border-white/80 bg-white/82 px-4 py-3 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur">
-          <div className="flex items-center justify-between gap-3">
+        <header className="sticky top-2 z-20 overflow-hidden rounded-xl border border-border bg-white shadow-sm">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary leading-none">Live quiz</p>
-              <h1 className="mt-0.5 truncate text-sm font-black text-foreground sm:text-base">{sessionData.quiz.title}</h1>
-              <p className="mt-0.5 text-[11px] text-muted">
-                Q {currentIndex + 1}/{sessionData.quiz.activeQuestionCount} · {answeredCount} answered
+              <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">{sessionData.quiz.title}</h1>
+              <p className="mt-0.5 text-xs tabular-nums text-muted">
+                Question {currentIndex + 1} of {sessionData.quiz.activeQuestionCount} · {answeredCount} answered
               </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <div className="rounded-xl bg-slate-50 px-3 py-1.5 text-center">
-                <div className="text-[9px] uppercase tracking-[0.15em] text-muted leading-none">Progress</div>
-                <div className="mt-0.5 text-sm font-black text-foreground">{Math.round(questionProgress)}%</div>
-              </div>
-              <div className={`rounded-xl px-3 py-1.5 text-center ${isTimeLow ? "bg-danger/10 text-danger" : "bg-primary/8 text-primary"}`}>
-                <div className="text-[9px] uppercase tracking-[0.15em] opacity-70 leading-none">Time</div>
-                <div className={`mt-0.5 flex items-center gap-1 text-sm font-black ${isTimeLow ? "animate-pulse" : ""}`}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                  </svg>
-                  {formatTime(displayTimeLeft)}
-                </div>
-              </div>
-              {sessionData.quiz.antiCheatEnabled && (
-                <div className={`rounded-xl px-3 py-1.5 text-center ${warningCount > 0 ? "bg-danger/10 text-danger" : "bg-emerald-50 text-emerald-700"}`}>
-                  <div className="text-[9px] uppercase tracking-[0.15em] opacity-70 leading-none">Monitor</div>
-                  <div className="mt-0.5 text-sm font-black">{warningCount > 0 ? `⚠ ${warningCount}` : "Clean"}</div>
-                </div>
+            <div className="flex flex-shrink-0 items-center gap-2">
+              {sessionData.quiz.antiCheatEnabled && warningCount > 0 && (
+                <span className="rounded-lg bg-danger/10 px-2.5 py-2 text-xs font-semibold tabular-nums text-danger">
+                  {warningCount} violation{warningCount > 1 ? "s" : ""}
+                </span>
               )}
-            </div>
-          </div>
-
-          {/* ── Live Biometrics Monitor ── */}
-          <div className="mt-2 flex items-center gap-3 rounded-xl bg-slate-950 border border-slate-700/60 px-3 py-2">
-            {/* Heart Rate */}
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className="heart-pulse text-base leading-none flex-shrink-0"
-                style={{ color: hrColor, "--beat-period": beatPeriod } as React.CSSProperties}
-                aria-hidden="true"
+              <div
+                role="timer"
+                aria-label="Time remaining"
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold tabular-nums ${isTimeLow ? "bg-danger/10 text-danger" : "bg-primary/10 text-primary"}`}
               >
-                ♥
-              </span>
-              <div className="min-w-0">
-                <div className="text-[8px] font-bold uppercase tracking-[0.2em] text-slate-400 leading-none">Heart Rate</div>
-                <div className="mt-0.5 flex items-center gap-1.5">
-                  {/* Scrolling ECG trace */}
-                  <div
-                    className="w-16 h-5 overflow-hidden flex-shrink-0"
-                    style={{ "--ecg-duration": beatPeriod } as React.CSSProperties}
-                  >
-                    <svg
-                      width="128"
-                      height="20"
-                      viewBox="0 0 128 20"
-                      className="ecg-scroll"
-                      aria-hidden="true"
-                    >
-                      <polyline
-                        points="0,10 8,10 10,8 12,10 16,10 18,12 20,1 22,19 24,10 30,10 33,7 36,10 64,10 72,10 74,8 76,10 80,10 82,12 84,1 86,19 88,10 94,10 97,7 100,10 128,10"
-                        fill="none"
-                        stroke={hrColor}
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <span className="text-sm font-black tabular-nums leading-none flex-shrink-0" style={{ color: hrColor }}>
-                    {heartRate}
-                    <span className="text-[8px] font-normal text-slate-400 ml-0.5">bpm</span>
-                  </span>
-                </div>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+                {formatTime(displayTimeLeft)}
               </div>
-            </div>
-
-            <div className="w-px h-7 bg-slate-700 flex-shrink-0" />
-
-            {/* SpO₂ */}
-            <div className="flex items-center gap-1.5">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill={spo2Color} aria-hidden="true" className="flex-shrink-0">
-                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-              </svg>
-              <div>
-                <div className="text-[8px] font-bold uppercase tracking-[0.2em] text-slate-400 leading-none">SpO₂</div>
-                <div className="mt-0.5 text-sm font-black tabular-nums leading-none" style={{ color: spo2Color }}>
-                  {spo2}<span className="text-[8px] font-normal text-slate-400 ml-0.5">%</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot" />
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-slate-500 hidden sm:block">Live Monitor</span>
             </div>
           </div>
-
-          <div className="mt-2 space-y-1.5">
-            <div className="h-1.5 rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-300"
-                style={{ width: `${questionProgress}%` }}
-              />
-            </div>
-            <div className="h-1.5 rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-success transition-all duration-300"
-                style={{ width: `${answerProgress}%` }}
-              />
-            </div>
+          <div className="h-1 bg-slate-100">
+            <div
+              className="h-full bg-primary transition-all duration-300"
+              style={{ width: `${answerProgress}%` }}
+            />
           </div>
         </header>
 
         {/* 1-minute time warning banner */}
         {showTimeWarning && (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-danger/10 border border-danger/25 px-4 py-3 text-danger text-sm font-semibold">
+          <div role="alert" className="mt-3 flex items-center gap-3 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
             </svg>
@@ -1450,47 +1307,22 @@ function StudentQuizContent() {
           </div>
         )}
 
-        {/* Persistent violation counter — visible throughout quiz once teacher is notified */}
-        {sessionData.quiz.antiCheatEnabled && warningCount > 0 && (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-danger/12 border border-danger/30 px-4 py-3 animate-pulse-once">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-danger flex-shrink-0">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/>
-              <line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            <p className="text-danger text-sm font-bold flex-1">
-              ⚠️ {warningCount} violation{warningCount > 1 ? "s" : ""} recorded — your teacher can see this
-            </p>
-          </div>
-        )}
-
-        <main className={`mt-4 grid flex-1 gap-4 ${allowSkip ? "lg:grid-cols-[minmax(0,1fr)_280px]" : ""} lg:items-start`}>
+        <main className={`mt-4 grid flex-1 gap-4 ${allowSkip ? "lg:grid-cols-[minmax(0,1fr)_260px]" : ""} lg:items-start`}>
           {answerSaveError && (
-            <div className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm font-medium text-danger lg:col-span-full">
+            <div className="rounded-lg border border-danger/20 bg-danger/5 px-4 py-3 text-sm font-medium text-danger lg:col-span-full">
               {answerSaveError} Your latest answers remain queued for retry.
             </div>
           )}
-          <section className="rounded-[30px] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(15,23,42,0.08)] backdrop-blur sm:p-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
-                {questionTypeLabel}
-              </span>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-muted">
-                Session {sessionData.code}
-              </span>
-            </div>
+          <section className="rounded-xl border border-border bg-white p-4 shadow-sm sm:p-6">
+            <p className="text-xs font-medium text-muted">{questionTypeLabel}</p>
 
-            <h2 className="mt-4 text-2xl font-black leading-tight text-foreground sm:text-3xl">
+            <h2 className="mt-2 text-xl font-semibold leading-snug text-foreground sm:text-2xl">
               {currentQuestion.text}
             </h2>
 
-            <p className="mt-3 text-sm leading-6 text-muted">
-              Tap your answer below. The layout is optimized for quick reading and comfortable mobile navigation.
-            </p>
-
             {currentQuestion.type === "SHORT_ANSWER" ? (
-              <div className="mt-6 rounded-[26px] border border-border/80 bg-surface p-4 sm:p-5">
-                <label className="mb-2 block text-sm font-bold text-foreground">Your answer</label>
+              <div className="mt-6">
+                <label className="mb-2 block text-sm font-medium text-foreground">Your answer</label>
                 <textarea
                   value={currentAnswer}
                   onChange={(e) => handleAnswer(currentQuestion.id, e.target.value)}
@@ -1507,16 +1339,16 @@ function StudentQuizContent() {
                       }
                     }
                   }}
-                  className="min-h-36 w-full rounded-2xl border border-border bg-white px-4 py-3 text-base text-foreground shadow-inner focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="min-h-36 w-full rounded-lg border border-border bg-white px-4 py-3 text-base text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   placeholder="Type your answer here… (Ctrl+Enter to continue)"
                   autoComplete="off"
                 />
               </div>
             ) : currentQuestion.type === "MATH" ? (
-              <div className="mt-6 rounded-[26px] border border-violet-200/80 bg-violet-50/50 p-4 sm:p-5">
-                <label className="mb-3 block text-sm font-bold text-foreground">Your answer</label>
+              <div className="mt-6">
+                <label className="mb-2 block text-sm font-medium text-foreground">Your answer</label>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center flex-shrink-0 font-black text-lg">=</div>
+                  <span className="text-xl font-semibold text-muted" aria-hidden="true">=</span>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -1535,40 +1367,33 @@ function StudentQuizContent() {
                         }
                       }
                     }}
-                    className="flex-1 rounded-2xl border border-violet-200 bg-white px-4 py-3 text-lg font-bold text-foreground shadow-inner focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-300/40"
+                    className="min-w-0 flex-1 rounded-lg border border-border bg-white px-4 py-3 font-mono text-lg text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     placeholder="Type your answer…"
                     autoComplete="off"
                   />
                 </div>
-                <p className="mt-2.5 text-xs text-muted">Enter a number or expression (e.g. 42, 3.14, −2). Press Enter to continue.</p>
+                <p className="mt-2 text-xs text-muted">Enter a number or expression (e.g. 42, 3.14, −2). Press Enter to continue.</p>
               </div>
             ) : (
-              <div className="mt-6 grid gap-3">
+              <div className="mt-6 grid gap-2.5">
                 {currentQuestion.options.map((opt, optionIndex) => {
                   const isSelected = currentAnswer === opt.id;
                   return (
                     <button
                       key={opt.id}
+                      type="button"
+                      aria-pressed={isSelected}
                       onClick={() => handleAnswer(currentQuestion.id, opt.id)}
-                      className={`group w-full rounded-[24px] border px-4 py-4 text-left transition-all sm:px-5 sm:py-5 ${
+                      className={`flex w-full items-center gap-3 rounded-lg border px-4 py-3.5 text-left transition ${
                         isSelected
-                          ? "border-primary bg-primary/8 shadow-sm"
-                          : "border-border bg-white hover:border-primary/35 hover:bg-primary/5"
+                          ? "border-primary bg-primary/10 ring-1 ring-primary"
+                          : "border-border bg-white hover:border-primary/40 hover:bg-surface"
                       }`}
                     >
-                      <div className="flex items-start gap-3">
-                        <span className={`inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl text-sm font-black ${isSelected ? "bg-primary text-white" : "bg-slate-100 text-slate-600 group-hover:bg-primary/10 group-hover:text-primary"}`}>
-                          {String.fromCharCode(65 + optionIndex)}
-                        </span>
-                        <div className="flex-1">
-                          <div className={`text-base font-semibold leading-6 ${isSelected ? "text-primary" : "text-foreground"}`}>
-                            {opt.text}
-                          </div>
-                          <div className="mt-1 text-xs text-muted">
-                            {isSelected ? "Selected answer" : "Tap to choose this option"}
-                          </div>
-                        </div>
-                      </div>
+                      <span className={`inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-sm font-semibold ${isSelected ? "bg-primary text-white" : "bg-slate-100 text-slate-700"}`}>
+                        {String.fromCharCode(65 + optionIndex)}
+                      </span>
+                      <span className="min-w-0 text-base leading-6 text-foreground">{opt.text}</span>
                     </button>
                   );
                 })}
@@ -1576,18 +1401,15 @@ function StudentQuizContent() {
             )}
           </section>
 
-          {allowSkip && <aside className="space-y-4 lg:sticky lg:top-32">
-            <div className="rounded-[28px] border border-white/80 bg-white/90 p-4 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur">
+          {allowSkip && <aside className="lg:sticky lg:top-24">
+            <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Question rail</p>
-                  <h3 className="mt-1 text-base font-black text-foreground">Jump around</h3>
-                </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-muted">
-                  {answeredCount}/{sessionData.quiz.activeQuestionCount}
+                <h3 className="text-sm font-semibold text-foreground">Questions</h3>
+                <span className="text-xs tabular-nums text-muted">
+                  {answeredCount}/{sessionData.quiz.activeQuestionCount} answered
                 </span>
               </div>
-              <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6 lg:grid-cols-4">
+              <div className="mt-3 grid grid-cols-6 gap-1.5 sm:grid-cols-10 lg:grid-cols-5">
                 {questions.map((question, idx) => {
                   const isCurrent = idx === currentIndex;
                   const hasAnswer = Boolean(answers[question.id]?.trim());
@@ -1602,15 +1424,16 @@ function StudentQuizContent() {
                         persistQuestionIndex(idx);
                       }}
                       disabled={isLocked}
+                      aria-current={isCurrent ? "step" : undefined}
                       title={isLocked ? "Time expired — this question is locked" : undefined}
-                      className={`h-11 rounded-2xl text-sm font-black transition ${
+                      className={`h-10 rounded-md border text-sm font-medium tabular-nums transition ${
                         isCurrent
-                          ? "bg-primary text-white shadow-sm"
+                          ? "border-primary bg-primary text-white"
                           : isLocked
-                          ? "bg-slate-200 text-slate-400 cursor-not-allowed line-through"
+                          ? "cursor-not-allowed border-border bg-slate-100 text-muted line-through opacity-60"
                           : hasAnswer
-                          ? "bg-primary/10 text-primary"
-                          : "bg-slate-100 text-muted"
+                          ? "border-primary/30 bg-primary/10 text-primary"
+                          : "border-border bg-white text-muted hover:border-primary/40"
                       }`}
                     >
                       {idx + 1}
@@ -1619,31 +1442,11 @@ function StudentQuizContent() {
                 })}
               </div>
             </div>
-
-            <div className="rounded-[28px] border border-white/80 bg-surface p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">Focus status</p>
-              <div className="mt-3 space-y-3 text-sm text-slate-700">
-                <div className="rounded-2xl bg-white/85 px-4 py-3">
-                  <div className="text-[11px] uppercase tracking-[0.16em] text-muted">Current item</div>
-                  <div className="mt-1 font-bold">Question {currentIndex + 1}</div>
-                </div>
-                <div className="rounded-2xl bg-white/85 px-4 py-3">
-                  <div className="text-[11px] uppercase tracking-[0.16em] text-muted">Saved answer</div>
-                  <div className="mt-1 font-bold">{currentAnswer.trim() ? "Ready" : "Not yet answered"}</div>
-                </div>
-                {sessionData.quiz.antiCheatEnabled && (
-                  <div className={`rounded-2xl px-4 py-3 ${warningCount > 0 ? "bg-danger/8 text-danger" : "bg-emerald-50 text-emerald-700"}`}>
-                    <div className="text-[11px] uppercase tracking-[0.16em] opacity-70">Anti-cheat</div>
-                    <div className="mt-1 font-bold">{warningCount > 0 ? `${warningCount} event${warningCount > 1 ? "s" : ""} logged` : "No violations"}</div>
-                  </div>
-                )}
-              </div>
-            </div>
           </aside>}
         </main>
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-white/92 px-3 py-3 shadow-[0_-12px_30px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:mt-4 sm:rounded-[28px] sm:border sm:p-4 sm:shadow-[0_18px_50px_rgba(15,23,42,0.08)]">
-          <div className="mx-auto flex max-w-6xl items-center gap-3">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-3 py-3 sm:static sm:mt-4 sm:rounded-xl sm:border sm:p-3 sm:shadow-sm">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <button
               onClick={async () => {
                 await persistCurrentAnswer(currentQuestion);
@@ -1652,7 +1455,7 @@ function StudentQuizContent() {
                 persistQuestionIndex(newIdx);
               }}
               disabled={!canGoPrev}
-              className="inline-flex min-w-[92px] items-center justify-center gap-1.5 rounded-2xl border border-border bg-white px-4 py-3 text-sm font-bold text-foreground transition disabled:opacity-35"
+              className="inline-flex min-w-[96px] items-center justify-center gap-1.5 rounded-lg border border-border bg-white px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6"/>
@@ -1660,9 +1463,9 @@ function StudentQuizContent() {
               Prev
             </button>
 
-            <div className="min-w-0 flex-1 rounded-2xl bg-slate-100 px-4 py-3 text-center text-xs font-semibold text-muted sm:text-sm">
-              {currentAnswer.trim() ? "Answer captured" : "Select or type an answer before moving on"}
-            </div>
+            <p className="min-w-0 flex-1 text-center text-xs text-muted sm:text-sm">
+              {currentAnswer.trim() ? "Answer selected" : "Not answered yet"}
+            </p>
 
             {canGoNext ? (
               <button
@@ -1673,7 +1476,7 @@ function StudentQuizContent() {
                   persistQuestionIndex(newIdx);
                 }}
                 disabled={!allowSkip && !currentAnswer.trim()}
-                className="inline-flex min-w-[110px] items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-black text-white bg-primary shadow-sm transition hover:-translate-y-0.5 disabled:opacity-35"
+                className="inline-flex min-w-[96px] items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1686,7 +1489,7 @@ function StudentQuizContent() {
                   await persistCurrentAnswer(currentQuestion);
                   handleSubmitQuiz();
                 }}
-                className="inline-flex min-w-[124px] items-center justify-center gap-1.5 rounded-2xl bg-success px-4 py-3 text-sm font-black text-white shadow-[0_16px_32px_rgba(5,150,105,0.2)] transition hover:-translate-y-0.5"
+                className="inline-flex min-w-[96px] items-center justify-center gap-1.5 rounded-lg bg-success px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
               >
                 Submit
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

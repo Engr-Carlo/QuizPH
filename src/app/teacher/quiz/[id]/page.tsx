@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import Link from "next/link";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 interface Option {
   id: string;
@@ -218,6 +219,7 @@ export default function QuizDetailPage() {
   const params = useParams();
   const router = useRouter();
   const quizId = params.id as string;
+  const [confirm, confirmDialog] = useConfirm();
 
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(true);
@@ -438,7 +440,7 @@ export default function QuizDetailPage() {
   }
 
   async function handleDeleteQuestion(questionId: string) {
-    if (!confirm("Delete this question?")) return;
+    if (!(await confirm({ title: "Delete this question?", confirmLabel: "Delete", danger: true }))) return;
     await fetch(`/api/quiz/${quizId}/questions/${questionId}`, { method: "DELETE" });
     fetchQuiz();
   }
@@ -527,10 +529,11 @@ export default function QuizDetailPage() {
     if (res.status === 402 && status === "ACTIVE") {
       const required = ((payload?.requiredCentavos ?? 0) / 100).toFixed(2);
       const available = ((payload?.availableCentavos ?? 0) / 100).toFixed(2);
-      const startBasic = window.confirm(
-        `Premium anti-cheat needs ₱${required}, but only ₱${available} is available.\n\n` +
-        "Start this session in basic mode without anti-cheat instead?",
-      );
+      const startBasic = await confirm({
+        title: "Not enough credit for secure mode",
+        message: `Secure mode needs ₱${required}, but only ₱${available} is available. You can start this session without secure mode instead.`,
+        confirmLabel: "Start without secure mode",
+      });
       if (startBasic) {
         const basicRes = await fetch(`/api/sessions/${sessionId}`, {
           method: "PATCH",
@@ -560,14 +563,26 @@ export default function QuizDetailPage() {
   }
 
   async function handleDeleteSession(sessionId: string) {
-    if (!confirm("Delete this ended session and all participant records? This cannot be undone.")) return;
+    const confirmed = await confirm({
+      title: "Delete this ended session?",
+      message: "The session and all participant records will be removed. This cannot be undone.",
+      confirmLabel: "Delete session",
+      danger: true,
+    });
+    if (!confirmed) return;
 
     const res = await fetch(`/api/sessions/${sessionId}`, { method: "DELETE" });
     if (res.ok) fetchQuiz();
   }
 
   async function handleDeleteQuiz() {
-    if (!confirm("Are you sure you want to delete this quiz? This cannot be undone.")) return;
+    const confirmed = await confirm({
+      title: "Delete this quiz?",
+      message: "This cannot be undone.",
+      confirmLabel: "Delete quiz",
+      danger: true,
+    });
+    if (!confirmed) return;
     const res = await fetch(`/api/quiz/${quizId}`, { method: "DELETE" });
     if (res.ok) router.push("/teacher/my-quizzes");
   }
@@ -598,6 +613,7 @@ export default function QuizDetailPage() {
 
   return (
     <DashboardLayout>
+      {confirmDialog}
       {/* Re-grade success notice */}
       {regradedNotice && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 rounded-2xl bg-success border border-success/30 px-5 py-3 shadow-lg text-white text-sm font-semibold max-w-md w-[90vw]">
@@ -656,7 +672,7 @@ export default function QuizDetailPage() {
                 ? "bg-warning/10 border-warning/30 text-warning"
                 : "bg-surface border-border text-muted"
             }`}>
-              {quiz.antiCheatEnabled ? "Anti-cheat premium enabled" : "Anti-cheat premium disabled"}
+              {quiz.antiCheatEnabled ? "Secure mode on" : "Secure mode off"}
             </span>
           </div>
         </div>
@@ -704,7 +720,7 @@ export default function QuizDetailPage() {
           <div className="flex items-center justify-between gap-4 mb-5">
             <div>
               <h2 className="text-base font-bold text-foreground">Quiz Settings</h2>
-              <p className="text-xs text-muted mt-0.5">Adjust timer, question-bank behavior, randomization, and premium anti-cheat options.</p>
+              <p className="text-xs text-muted mt-0.5">Adjust timer, question-bank behavior, randomization, and secure mode options.</p>
             </div>
             <button
               onClick={handleSaveSettings}
@@ -877,13 +893,13 @@ export default function QuizDetailPage() {
 
               <div className="rounded-2xl border border-warning/25 bg-warning/6 p-4">
                 <div className="flex items-center justify-between gap-3 mb-2">
-                  <p className="text-sm font-semibold text-foreground">Anti-cheat monitor</p>
-                  <span className="inline-flex items-center rounded-full bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning">Premium trial</span>
+                  <p className="text-sm font-semibold text-foreground">Secure mode</p>
+                  <span className="inline-flex items-center rounded-full bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning">Uses credits</span>
                 </div>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={settingsAntiCheatEnabled} onChange={(e) => setSettingsAntiCheatEnabled(e.target.checked)} className="mt-1" />
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Enable premium anti-cheat</p>
+                    <p className="text-sm font-semibold text-foreground">Enable secure mode</p>
                     <p className="text-xs text-muted mt-0.5">When enabled, the quiz runs with the following protections active:</p>
                     <ul className="mt-2 space-y-1.5 text-[11px] text-muted">
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Fullscreen enforcement</strong> — quiz launches in fullscreen; exiting is logged as a violation</span></li>
@@ -891,7 +907,6 @@ export default function QuizDetailPage() {
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Messenger Shield</strong> — when a chat bubble (Messenger, etc.) or any app steals focus, a full-screen blackout instantly hides quiz content and notifies you</span></li>
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Tab-switch detection</strong> — switching tabs or apps is logged and counts as a violation</span></li>
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Copy / paste blocked</strong> — clipboard is disabled for the duration of the quiz</span></li>
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Right-click disabled</strong> — context menu is suppressed</span></li>
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span>All violations are <strong className="text-foreground">reported live</strong> to this dashboard with timestamps</span></li>
                     </ul>
                   </div>

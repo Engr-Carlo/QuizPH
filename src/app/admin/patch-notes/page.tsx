@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 interface PatchNote {
@@ -37,6 +38,7 @@ export default function PatchNotesAdminPage() {
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   async function fetchNotes() {
     const res = await fetch("/api/admin/patch-notes");
@@ -125,13 +127,14 @@ export default function PatchNotesAdminPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Permanently delete this patch note?")) return;
+    if (!(await confirm({ title: "Delete this patch note?", message: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     await fetch(`/api/admin/patch-notes/${id}`, { method: "DELETE" });
     fetchNotes();
   }
 
   return (
     <DashboardLayout>
+      {confirmDialog}
       <div className="max-w-4xl">
         {/* Page header */}
         <div className="flex items-start justify-between mb-6">
