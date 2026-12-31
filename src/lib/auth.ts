@@ -28,7 +28,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         const user = await prisma.user.findUnique({
           where: { email: normalizedEmail },
-          include: { universities: { include: { university: true } } },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            passwordHash: true,
+            role: true,
+            avatar: true,
+            university: true,
+            universityVerified: true,
+            isActive: true,
+            emailVerifiedAt: true,
+            universities: {
+              select: {
+                university: { select: { name: true } },
+              },
+            },
+          },
         });
 
         if (!user) return null;
