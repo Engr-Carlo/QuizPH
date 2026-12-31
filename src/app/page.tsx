@@ -1,89 +1,101 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
 import { FREE_MONTHLY_CREDIT_CENTAVOS } from "@/lib/teacher-credit";
+import { HERO_PHOTO } from "@/components/dashboard/primitives";
 
 const peso = (centavos: number) => `₱${(centavos / 100).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
-
-const SAMPLE_ROWS = [
-  { name: "J. Dela Cruz", answered: 7, score: 6, note: null },
-  { name: "M. Santos", answered: 10, score: 9, note: null },
-  { name: "P. Reyes", answered: 4, score: 3, note: "Tab switch" },
-  { name: "A. Villalobos", answered: 6, score: 5, note: null },
-];
-
-function MonitorPreview() {
-  return (
-    <figure>
-      <div className="overflow-hidden rounded-xl border border-border bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <p className="text-sm font-semibold text-foreground">Science Quiz · Live monitor</p>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            In session
-          </span>
-        </div>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-xs text-muted">
-              <th className="px-4 py-2 font-medium">Student</th>
-              <th className="px-2 py-2 font-medium">Answered</th>
-              <th className="px-4 py-2 text-right font-medium">Score</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SAMPLE_ROWS.map((row) => (
-              <tr key={row.name} className="border-b border-border/60 last:border-0">
-                <td className="px-4 py-3 text-foreground">
-                  {row.name}
-                  {row.note && (
-                    <span className="ml-2 whitespace-nowrap rounded-md bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning">{row.note}</span>
-                  )}
-                </td>
-                <td className="px-2 py-3">
-                  <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-16 rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${row.answered * 10}%` }} />
-                    </div>
-                    <span className="text-xs tabular-nums text-muted">{row.answered}/10</span>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{row.score}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <figcaption className="mt-2 text-center text-xs text-muted">Illustration with sample data</figcaption>
-    </figure>
-  );
-}
 
 const FEATURES = [
   {
     title: "Quiz builder",
     desc: "Multiple choice, true/false, short answer and math questions, with per-quiz or per-question timers and optional shuffling.",
+    icon: "builder",
   },
   {
     title: "Join by code or QR",
     desc: "Students enter a 6-character code or scan a QR code from their browser. Nothing to install from an app store.",
+    icon: "join",
   },
   {
     title: "Live monitoring",
     desc: "Follow each student's progress, scores and leaderboard position while the quiz is running.",
+    icon: "monitor",
   },
   {
     title: "Automatic grading",
     desc: "Answers are checked for you, including math answers with an allowed tolerance.",
+    icon: "grade",
   },
   {
     title: "Premium Mode",
     desc: "Requires fullscreen and records fullscreen exits, tab switches and copy-paste attempts for the teacher to review.",
+    icon: "security",
   },
   {
     title: "Student review",
     desc: "After the quiz, students can see which answers were right or wrong and what the correct answer was.",
+    icon: "review",
   },
 ];
+
+function FeatureIcon({ type }: { type: string }) {
+  const paths: Record<string, ReactNode> = {
+    builder: (
+      <>
+        <path d="M4 5h16v14H4z" />
+        <path d="M8 9h8M8 13h5" />
+      </>
+    ),
+    join: (
+      <>
+        <rect x="3" y="3" width="5" height="5" rx="1" />
+        <rect x="16" y="3" width="5" height="5" rx="1" />
+        <rect x="3" y="16" width="5" height="5" rx="1" />
+        <path d="M12 3v6M8 12h8M12 12v9M16 12v3h5" />
+      </>
+    ),
+    monitor: (
+      <>
+        <rect x="3" y="4" width="18" height="13" rx="2" />
+        <path d="M8 21h8M12 17v4M7 12l3-3 3 2 4-5" />
+      </>
+    ),
+    grade: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 12l2.5 2.5L16.5 8" />
+      </>
+    ),
+    security: (
+      <>
+        <path d="M12 3l8 3v5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6z" />
+        <path d="M9 12l2 2 4-4" />
+      </>
+    ),
+    review: (
+      <>
+        <path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h5" />
+      </>
+    ),
+  };
+
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[type]}
+    </svg>
+  );
+}
 
 const STEPS = [
   { title: "Create a quiz", desc: "Add your questions, set a timer and choose whether to turn on Premium Mode." },
@@ -106,49 +118,70 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:h-24 sm:px-6">
           <BrandLogo />
           <nav className="flex items-center gap-1 sm:gap-2">
-            <a href="#features" className="hidden rounded-lg px-3 py-2 text-sm text-muted transition hover:text-foreground sm:block">Features</a>
-            <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-sm text-muted transition hover:text-foreground sm:block">Pricing</a>
+            <a href="#features" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/5 md:block">Solutions</a>
+            <a href="#how-it-works" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/5 lg:block">How it works</a>
+            <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/5 md:block">Pricing</a>
             <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-surface">Sign in</Link>
-            <Link href="/register" className="rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">Sign up</Link>
+            <Link href="/register" className="rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">Get started</Link>
           </nav>
         </div>
       </header>
 
       <main>
-        <section className="bg-surface">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:py-20">
-            <div>
-              <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
-                Online quizzes built for Filipino classrooms
+        <section className="relative isolate min-h-[560px] overflow-hidden bg-ink lg:min-h-[620px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={HERO_PHOTO}
+            alt="Students participating in a Filipino classroom"
+            className="absolute inset-0 h-full w-full object-cover object-[58%_center]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/78 to-ink/18" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent" />
+          <div className="relative mx-auto flex min-h-[560px] max-w-6xl items-center px-4 py-16 sm:px-6 lg:min-h-[620px] lg:py-20">
+            <div className="max-w-[680px] text-white">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">For Filipino classrooms</p>
+              <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[4.25rem]">
+                Better quizzes.<br />Focused learning.
               </h1>
-              <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
-                Create a quiz, share a code, and follow your class live. QuizPH grades the answers so you can focus on teaching.
+              <p className="mt-6 max-w-xl text-base leading-7 text-white/88 sm:text-lg">
+                Create assessments, share a code or QR, and monitor every student live—without complicated setup.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/register" className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">
-                  Create free account
+                <Link href="/register" className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-primary-dark">
+                  Create a free account
                 </Link>
-                <a href="#demo" className="inline-flex items-center justify-center rounded-lg border border-border bg-white px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-surface">
+                <a href="#demo" className="inline-flex items-center justify-center rounded-lg border border-white/55 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20">
                   Watch the demo
                 </a>
               </div>
-              <p className="mt-4 text-sm text-muted">Basic quizzes are free. No credit card required.</p>
+              <p className="mt-5 text-sm font-medium text-white/70">Basic quizzes are free. No credit card required.</p>
             </div>
-            <MonitorPreview />
           </div>
         </section>
 
         <section id="features" className="scroll-mt-16 px-4 py-16 sm:px-6 lg:py-20">
           <div className="mx-auto max-w-6xl">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">What you can do with QuizPH</h2>
-            <div className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(({ title, desc }) => (
-                <div key={title} className="border-t border-border pt-4">
-                  <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{desc}</p>
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Our classroom solutions</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Everything you need to run a quiz</h2>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Simple tools for teachers, clear participation for students, and better information for every assessment.
+              </p>
+            </div>
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map(({ title, desc, icon }) => (
+                <div
+                  key={title}
+                  className="group rounded-xl border border-border bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-[0_16px_40px_-20px_rgba(31,75,153,0.35)]"
+                >
+                  <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-white">
+                    <FeatureIcon type={icon} />
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted">{desc}</p>
                 </div>
               ))}
             </div>
@@ -169,15 +202,21 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="px-4 py-16 sm:px-6 lg:py-20">
+        <section id="how-it-works" className="scroll-mt-16 bg-primary px-4 py-16 text-white sm:px-6 lg:py-20">
           <div className="mx-auto max-w-6xl">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">How it works</h2>
-            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">Start in minutes</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">How QuizPH works</h2>
+              <p className="mt-3 text-sm leading-6 text-white/75">
+                No app download is required for students. Open QuizPH in a browser and start teaching.
+              </p>
+            </div>
+            <ol className="mt-10 grid gap-4 md:grid-cols-3">
               {STEPS.map(({ title, desc }, index) => (
-                <li key={title}>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-sm font-semibold text-primary">{index + 1}</span>
-                  <h3 className="mt-4 font-semibold">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{desc}</p>
+                <li key={title} className="rounded-xl border border-white/20 bg-white/10 p-6 backdrop-blur-sm">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-bold text-primary">{index + 1}</span>
+                  <h3 className="mt-5 text-lg font-bold">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-white/75">{desc}</p>
                 </li>
               ))}
             </ol>
@@ -274,7 +313,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="bg-ink px-4 py-16 text-center text-white sm:px-6">
+        <section className="bg-primary px-4 py-16 text-center text-white sm:px-6">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Ready for your next quiz?</h2>
           <Link href="/register" className="mt-6 inline-flex items-center justify-center rounded-lg bg-[#fff] px-6 py-3 text-sm font-semibold text-[#0B1A2C] transition hover:bg-[#EEF2F7]">
             Create free account
