@@ -3,6 +3,8 @@
 import { InputHTMLAttributes, ReactNode, useState } from "react";
 import BrandLogo from "@/components/BrandLogo";
 import { HERO_PHOTO } from "@/components/dashboard/primitives";
+import Link from "next/link";
+import { PRIVACY_CONTACT_EMAIL } from "@/lib/legal";
 
 export const authLabel = "mb-1.5 block text-sm font-medium text-foreground";
 export const authInput =
@@ -48,6 +50,18 @@ export default function AuthShell({
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
           {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
           <div className="mt-6">{children}</div>
+          <div className="mt-8 border-t border-border pt-4 text-center text-xs leading-5 text-muted">
+            <nav className="flex justify-center gap-4" aria-label="Legal and privacy links">
+              <Link href="/privacy" className="font-medium hover:text-primary hover:underline">Privacy Policy</Link>
+              <Link href="/terms" className="font-medium hover:text-primary hover:underline">Terms of Service</Link>
+            </nav>
+            <p className="mt-2">
+              Privacy contact:{" "}
+              <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} className="text-primary hover:underline">
+                {PRIVACY_CONTACT_EMAIL}
+              </a>
+            </p>
+          </div>
         </div>
       </main>
     </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
+import { PRIVACY_CONTACT_EMAIL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -87,7 +88,7 @@ export default function PrivacyPage() {
           Subject to applicable law, you may request access to, correction of, or deletion or blocking of your personal information; object to processing in appropriate cases; and ask for a summary of available records. We may verify your identity before acting and explain any legal limit on the request.
         </p>
         <p>
-          Signed-in users may submit a privacy request through the <Link href="/report-bug">support area</Link> and clearly identify it as a privacy request. A dedicated privacy email address must be added here before this policy is published.
+          Signed-in users may submit a privacy request through the <Link href="/report-bug">support area</Link> and clearly identify it as a privacy request. You may also contact the QuizPH Data Protection Officer at <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>.
         </p>
       </section>
 

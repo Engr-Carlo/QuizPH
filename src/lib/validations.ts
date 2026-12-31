@@ -18,6 +18,12 @@ export const registerSchema = z.object({
   role: z.enum(["TEACHER", "STUDENT"]),
   university: z.string().trim().max(150, "University name is too long").optional(),
   universities: z.array(z.string().trim().min(1, "University name is too short").max(150, "University name is too long")).optional(),
+  acceptedTerms: z.literal(true, {
+    errorMap: () => ({ message: "Please accept the Terms of Service to create an account" }),
+  }),
+  acceptedPrivacy: z.literal(true, {
+    errorMap: () => ({ message: "Please acknowledge the Privacy Policy to create an account" }),
+  }),
 });
 
 export const quizSchema = z.object({

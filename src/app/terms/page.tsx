@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
+import { PRIVACY_CONTACT_EMAIL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -94,7 +95,7 @@ export default function TermsPage() {
           To the extent allowed by Philippine law, QuizPH is not responsible for indirect or consequential losses caused by an interruption, grading configuration, user error, inaccurate secure-mode event or third-party service failure. Nothing in these terms removes rights or remedies that cannot lawfully be excluded.
         </p>
         <p>
-          Please contact QuizPH first through the signed-in <Link href="/report-bug">support area</Link> so a billing, privacy or service dispute can be reviewed. A dedicated business address and dispute contact must be inserted before this draft is published.
+          Please contact QuizPH first through the signed-in <Link href="/report-bug">support area</Link> so a billing, privacy or service dispute can be reviewed. Privacy questions and data protection requests may be sent to <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>. A dedicated business address must be confirmed before this draft is published.
         </p>
       </section>
 

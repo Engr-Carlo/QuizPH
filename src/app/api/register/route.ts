@@ -5,6 +5,7 @@ import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { checkRateLimit, jsonBodyError, readJsonBody, requestIdentity } from "@/lib/api-protection";
 import { registerLimiter } from "@/lib/rate-limit";
+import { LEGAL_VERSION } from "@/lib/legal";
 
 export async function POST(req: Request) {
   try {
@@ -21,6 +22,7 @@ export async function POST(req: Request) {
     }
 
     const { name, email, password, role, university, universities } = parsed.data;
+    const consentAcceptedAt = new Date();
     const normalizedEmail = email.toLowerCase().trim();
     const normalizeUniversityNames = (value: unknown): string[] => {
       const list = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
@@ -85,6 +87,9 @@ export async function POST(req: Request) {
         role,
         university: primaryUniversity || null,
         universityVerified: false,
+        termsAcceptedAt: consentAcceptedAt,
+        privacyAcceptedAt: consentAcceptedAt,
+        legalConsentVersion: LEGAL_VERSION,
       },
     });
 

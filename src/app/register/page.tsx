@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import UniversitySelector from "@/components/UniversitySelector";
 import AuthShell, { AuthAlert, PasswordInput, authButton, authInput, authLabel } from "@/components/AuthShell";
+import { PRIVACY_CONTACT_EMAIL } from "@/lib/legal";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -14,6 +15,8 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<"STUDENT" | "TEACHER">("STUDENT");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -40,6 +43,8 @@ export default function RegisterPage() {
         role,
         university: universities[0] ?? "",
         universities,
+        acceptedTerms,
+        acceptedPrivacy,
       }),
     });
 
@@ -166,14 +171,47 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <p className="text-xs leading-5 text-muted">
-          By creating an account, you agree to the{" "}
-          <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">Terms of Service</Link>
-          {" "}and{" "}
-          <Link href="/privacy" target="_blank" className="font-medium text-primary hover:underline">Privacy Policy</Link>.
-        </p>
+        <div className="space-y-3 rounded-lg border border-border bg-surface p-3.5">
+          <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-muted">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(event) => setAcceptedTerms(event.target.checked)}
+              required
+              className="mt-0.5 h-4 w-4 flex-shrink-0 accent-primary"
+            />
+            <span>
+              I have read and agree to the{" "}
+              <Link href="/terms" target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+                Terms of Service
+              </Link>.
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-muted">
+            <input
+              type="checkbox"
+              checked={acceptedPrivacy}
+              onChange={(event) => setAcceptedPrivacy(event.target.checked)}
+              required
+              className="mt-0.5 h-4 w-4 flex-shrink-0 accent-primary"
+            />
+            <span>
+              I have read and agree to the{" "}
+              <Link href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+                Privacy Policy
+              </Link>
+              . {role === "STUDENT" && "I confirm that I have my parent, guardian, or school's permission to use QuizPH."}
+            </span>
+          </label>
+          <p className="border-t border-border pt-2.5 text-[11px] leading-4 text-muted">
+            Privacy questions:{" "}
+            <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} className="font-medium text-primary hover:underline">
+              {PRIVACY_CONTACT_EMAIL}
+            </a>
+          </p>
+        </div>
 
-        <button type="submit" disabled={loading} className={authButton}>
+        <button type="submit" disabled={loading || !acceptedTerms || !acceptedPrivacy} className={authButton}>
           {loading ? "Creating account…" : "Create account"}
         </button>
       </form>
