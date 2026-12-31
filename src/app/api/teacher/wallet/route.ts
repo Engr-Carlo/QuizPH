@@ -4,6 +4,23 @@ import { prisma } from "@/lib/prisma";
 import { getTeacherWalletSummary } from "@/lib/teacher-wallet";
 import { NextResponse } from "next/server";
 
+interface WalletPaymentRecord {
+  id: string;
+  packageId: string;
+  amountCentavos: number;
+  creditsCentavos: number;
+  currency: string;
+  status: string;
+  providerPaymentId: string | null;
+  referenceNumber: string;
+  paymentMethod: string | null;
+  refundedCentavos: number;
+  checkoutUrl: string | null;
+  failureReason: string | null;
+  paidAt: Date | null;
+  createdAt: Date;
+}
+
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "TEACHER") {
@@ -12,7 +29,7 @@ export async function GET() {
 
   try {
     const summary = await getTeacherWalletSummary(session.user.id);
-    let payments: Awaited<ReturnType<typeof prisma.payment.findMany>> = [];
+    let payments: WalletPaymentRecord[] = [];
     let paymentHistoryAvailable = true;
 
     try {
