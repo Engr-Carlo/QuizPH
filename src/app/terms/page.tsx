@@ -59,12 +59,15 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>6. Paid credits and payments</h2>
+        <h2>6. Paid credits and future subscriptions</h2>
         <p>
           QuizPH may offer virtual credits for Premium Mode. Credits have no cash value outside QuizPH, cannot be withdrawn or transferred, and may be used only according to the current pricing shown in the app. Eligible teachers may receive free credits subject to verification and the stated monthly limit.
         </p>
         <p>
           Credit purchases are processed through PayMongo. QuizPH may record transaction status and refund information, but does not receive or store your card number or wallet PIN. Refunds are subject to applicable law, confirmed payment failures, duplicate charges and any written refund rules published at checkout. Your payment channel may also have its own terms.
+        </p>
+        <p>
+          Individual and Institutional subscriptions are planned and are not yet available for purchase. When offered, “unlimited” Premium Mode will mean unlimited normal teaching and academic use. It does not include automated traffic, bots, simulated participants, reselling, shared access outside an authorized institution, or unusually high-volume use that may affect service reliability. QuizPH will first review and, where practical, contact an affected account before applying a reasonable safety restriction for confirmed abusive use.
         </p>
       </section>
 

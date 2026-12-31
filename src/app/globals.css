@@ -158,6 +158,25 @@ body {
 .fade-in { animation: fadeIn 0.25s ease-out; }
 .pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
 
+@keyframes integrity-setting-change {
+  0% { opacity: 0.35; transform: translateY(6px); }
+  55% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 1; }
+}
+
+@keyframes integrity-status-in {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.integrity-settings-change .integrity-setting {
+  animation: integrity-setting-change 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.integrity-settings-change .integrity-setting:nth-child(2) { animation-delay: 70ms; }
+.integrity-settings-change .integrity-setting:nth-child(3) { animation-delay: 140ms; }
+.integrity-settings-change .integrity-setting:nth-child(4) { animation-delay: 210ms; }
+.integrity-status { animation: integrity-status-in 0.25s ease-out both; }
+
 /* Gradient text utility */
 .gradient-text {
   background: linear-gradient(135deg, var(--primary), var(--secondary));
@@ -226,7 +245,9 @@ body {
   }
   .toast-enter,
   .toast-exit,
-  .fade-in {
+  .fade-in,
+  .integrity-settings-change .integrity-setting,
+  .integrity-status {
     animation: none;
   }
 }

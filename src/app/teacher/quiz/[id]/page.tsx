@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import Link from "next/link";
 import { useConfirm } from "@/components/ConfirmDialog";
+import IntegrityPresetSelector from "@/components/IntegrityPresetSelector";
 
 interface Option {
   id: string;
@@ -864,53 +865,26 @@ export default function QuizDetailPage() {
                 </div>
               )}
 
-              <div className="space-y-3 rounded-2xl border border-border p-4">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={settingsRandomizeQuestions} onChange={(e) => setSettingsRandomizeQuestions(e.target.checked)} className="mt-1" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Randomize question order</p>
-                    <p className="text-xs text-muted">Shuffle the delivered question order for students.</p>
-                  </div>
-                </label>
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={settingsRandomizeAnswers} onChange={(e) => setSettingsRandomizeAnswers(e.target.checked)} className="mt-1" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Randomize answer choices</p>
-                    <p className="text-xs text-muted">Shuffle MCQ and true/false option order.</p>
-                  </div>
-                </label>
-              </div>
-
-              <div className="space-y-3 rounded-2xl border border-border p-4">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={!settingsAllowSkip} onChange={(e) => setSettingsAllowSkip(!e.target.checked)} className="mt-1" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Disable question skipping</p>
-                    <p className="text-xs text-muted">Students must answer in order and cannot jump ahead or go back.</p>
-                  </div>
-                </label>
-              </div>
-
-              <div className="premium-panel rounded-xl border p-4">
-                <div className="flex items-center justify-between gap-3 mb-2">
-                  <p className="text-sm font-semibold text-foreground">Premium Mode</p>
-                  <span className="premium-badge">Uses credits</span>
-                </div>
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={settingsAntiCheatEnabled} onChange={(e) => setSettingsAntiCheatEnabled(e.target.checked)} className="mt-1" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Enable Premium Mode</p>
-                    <p className="text-xs text-muted mt-0.5">When enabled, the quiz runs with the following protections active:</p>
-                    <ul className="mt-2 space-y-1.5 text-[11px] text-muted">
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Fullscreen enforcement</strong> — quiz launches in fullscreen; exiting is logged as a violation</span></li>
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Premium Mode gate</strong> — students must tap <strong className="text-foreground">Enter Premium Mode</strong>; the quiz stays covered until fullscreen is truly active</span></li>
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Messenger Shield</strong> — when a chat bubble (Messenger, etc.) or any app steals focus, a full-screen blackout instantly hides quiz content and notifies you</span></li>
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Tab-switch detection</strong> — switching tabs or apps is logged and counts as a violation</span></li>
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Copy / paste blocked</strong> — clipboard is disabled for the duration of the quiz</span></li>
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span>All violations are <strong className="text-foreground">reported live</strong> to this dashboard with timestamps</span></li>
-                    </ul>
-                  </div>
-                </label>
+              <div className="rounded-2xl border border-border p-4 lg:col-span-1">
+                <h3 className="mb-1 text-sm font-semibold text-foreground">Delivery and integrity</h3>
+                <p className="mb-4 text-xs leading-relaxed text-muted">
+                  Choose a starting point, then adjust individual controls if needed.
+                </p>
+                <IntegrityPresetSelector
+                  compact
+                  settings={{
+                    antiCheatEnabled: settingsAntiCheatEnabled,
+                    randomizeQuestions: settingsRandomizeQuestions,
+                    randomizeAnswers: settingsRandomizeAnswers,
+                    allowSkip: settingsAllowSkip,
+                  }}
+                  onChange={(settings) => {
+                    setSettingsAntiCheatEnabled(settings.antiCheatEnabled);
+                    setSettingsRandomizeQuestions(settings.randomizeQuestions);
+                    setSettingsRandomizeAnswers(settings.randomizeAnswers);
+                    setSettingsAllowSkip(settings.allowSkip);
+                  }}
+                />
               </div>
             </div>
           </div>

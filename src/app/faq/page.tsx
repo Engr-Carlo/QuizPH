@@ -51,6 +51,16 @@ const FAQ_ITEMS = [
     answer: "Verified teachers receive monthly free credit, subject to eligibility and the free-credit cap. A Premium Mode session reserves an estimate before it starts and settles to actual usage afterward.",
   },
   {
+    section: "Accounts & payments",
+    question: "Are Individual and Institutional plans available now?",
+    answer: "Not yet. QuizPH currently uses the free-credit model. The planned Individual plan is ₱100 per month, while Institutional pricing will cover an entire authorized college or institution and will be quoted separately.",
+  },
+  {
+    section: "Accounts & payments",
+    question: "What does unlimited use mean?",
+    answer: "Unlimited means normal teaching and academic use without a fixed classroom quiz count. Automated traffic, bots, reselling, unauthorized shared access, and unusually high-volume usage that affects reliability may be reviewed under the fair-use policy.",
+  },
+  {
     section: "Teachers",
     question: "Can I start without Premium Mode if I do not have enough credit?",
     answer: "Yes. QuizPH asks before the session starts. You can keep the quiz in basic mode and continue without Premium Mode monitoring.",

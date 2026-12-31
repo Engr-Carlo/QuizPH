@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { buttonPrimary, buttonSecondary } from "@/components/dashboard/primitives";
+import IntegrityPresetSelector from "@/components/IntegrityPresetSelector";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
@@ -72,50 +73,6 @@ function ChoiceCard({
         {description && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{description}</span>}
       </span>
     </button>
-  );
-}
-
-function ToggleRow({
-  checked,
-  onChange,
-  label,
-  description,
-  premium = false,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-  description: string;
-  premium?: boolean;
-}) {
-  return (
-    <div className={cn("flex items-start justify-between gap-4", premium && "rounded-xl border border-amber-300 bg-amber-50/70 p-4 shadow-[0_8px_24px_-12px_rgba(161,98,7,0.45)]")}>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-semibold text-foreground">{label}</p>
-          {premium && <span className="premium-badge">Premium</span>}
-        </div>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted">{description}</p>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={cn(
-          "relative mt-0.5 h-5 w-9 flex-shrink-0 rounded-full transition-colors",
-          checked ? "bg-primary" : "bg-border"
-        )}
-      >
-        <span
-          className={cn(
-            "absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[#fff] shadow transition-transform",
-            checked && "translate-x-4"
-          )}
-        />
-      </button>
-    </div>
   );
 }
 
@@ -383,32 +340,14 @@ export default function CreateQuizPage() {
           </FormSection>
 
           <FormSection title="Delivery and integrity" description="Control how the quiz is presented and optionally monitored.">
-            <ToggleRow
-              checked={antiCheatEnabled}
-              onChange={setAntiCheatEnabled}
-              label="Premium Mode"
-              description="Requires fullscreen and flags fullscreen exits, tab switches and copy/paste during live sessions."
-              premium
-            />
-            <div className="border-t border-border/70" />
-            <ToggleRow
-              checked={randomizeQuestions}
-              onChange={setRandomizeQuestions}
-              label="Randomize question order"
-              description="Useful when the quiz uses all or randomly drawn bank items."
-            />
-            <ToggleRow
-              checked={randomizeAnswers}
-              onChange={setRandomizeAnswers}
-              label="Randomize answer choices"
-              description="Answer options appear in a different order for each student."
-            />
-            <div className="border-t border-border/70" />
-            <ToggleRow
-              checked={!allowSkip}
-              onChange={(value) => setAllowSkip(!value)}
-              label="Disable question skipping"
-              description="Students must answer in order and cannot jump ahead or go back."
+            <IntegrityPresetSelector
+              settings={{ antiCheatEnabled, randomizeQuestions, randomizeAnswers, allowSkip }}
+              onChange={(settings) => {
+                setAntiCheatEnabled(settings.antiCheatEnabled);
+                setRandomizeQuestions(settings.randomizeQuestions);
+                setRandomizeAnswers(settings.randomizeAnswers);
+                setAllowSkip(settings.allowSkip);
+              }}
             />
           </FormSection>
 

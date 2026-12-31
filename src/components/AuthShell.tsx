@@ -21,9 +21,9 @@ export default function AuthShell({
 }) {
   return (
     <div className="flex min-h-screen bg-white">
-      <aside className="relative hidden w-[42%] flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex">
+      <aside className="relative hidden w-[52%] flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/80 to-ink/55" />
         <BrandLogo inverted className="relative" />
         <div className="relative max-w-sm">

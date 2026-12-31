@@ -1,6 +1,5 @@
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
-import { PREMIUM_RATES_CENTAVOS } from "@/lib/premium-session-pricing";
 import { FREE_MONTHLY_CREDIT_CENTAVOS } from "@/lib/teacher-credit";
 
 const peso = (centavos: number) => `₱${(centavos / 100).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
@@ -92,6 +91,17 @@ const STEPS = [
   { title: "Watch it live", desc: "Track progress as students answer, then review the results when you end the session." },
 ];
 
+const PRICING_FEATURES = [
+  { feature: "Quiz builder and question bank", free: "✓", individual: "✓", institutional: "✓" },
+  { feature: "Join codes, QR joining and automatic grading", free: "✓", individual: "✓", institutional: "✓" },
+  { feature: "Live progress monitoring and results", free: "✓", individual: "✓", institutional: "✓" },
+  { feature: "Randomized questions and answer choices", free: "✓", individual: "✓", institutional: "✓" },
+  { feature: "Premium Mode monitoring", free: "Uses credits", individual: "Unlimited", institutional: "Unlimited" },
+  { feature: "Monthly Premium Mode credits", free: "₱100", individual: "Not needed", institutional: "Not needed" },
+  { feature: "Coverage", free: "1 teacher", individual: "1 teacher", institutional: "Entire college" },
+  { feature: "Student accounts", free: "Free", individual: "Free", institutional: "Free" },
+];
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-white text-foreground">
@@ -175,31 +185,92 @@ export default function Home() {
         </section>
 
         <section id="pricing" className="scroll-mt-16 border-t border-border bg-surface px-4 py-16 sm:px-6 lg:py-20">
-          <div className="mx-auto max-w-4xl">
-            <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">Simple pricing</h2>
-            <div className="mt-10 grid gap-4 md:grid-cols-2">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Made for Filipino classrooms</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Simple plans that grow with your classroom</h2>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Start for free, move to unlimited Premium Mode as an individual teacher, or bring QuizPH to an entire college.
+              </p>
+            </div>
+            <div className="mt-10 grid gap-4 lg:grid-cols-3">
               <div className="rounded-xl border border-border bg-white p-6">
-                <h3 className="font-semibold">Basic</h3>
-                <p className="mt-3 text-3xl font-bold">Free</p>
-                <p className="mt-3 text-sm leading-relaxed text-muted">
-                  Quiz builder, join codes, live monitoring, automatic grading and results.
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">Free</h3>
+                  <span className="rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-success">Available</span>
+                </div>
+                <p className="mt-3 text-3xl font-bold">₱0<span className="text-sm font-medium text-muted">/month</span></p>
+                <p className="mt-3 text-sm leading-6 text-muted">
+                  Create and run standard quizzes, plus {peso(FREE_MONTHLY_CREDIT_CENTAVOS)} in free monthly credits for eligible verified teachers.
+                </p>
+                <p className="mt-4 text-xs font-medium text-foreground">
+                  Best for trying QuizPH or running occasional quizzes.
                 </p>
               </div>
-              <div className="premium-panel rounded-xl border bg-white p-6">
+              <div className="premium-panel rounded-xl border p-6">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold">Premium Mode</h3>
-                  <span className="premium-badge">Premium</span>
+                  <h3 className="font-semibold">Individual</h3>
+                  <span className="premium-badge">Coming soon</span>
                 </div>
-                <p className="mt-3 text-3xl font-bold">Pay per session</p>
-                <p className="mt-3 text-sm leading-relaxed text-muted">
-                  {peso(PREMIUM_RATES_CENTAVOS.baseSession)} per session, plus {peso(PREMIUM_RATES_CENTAVOS.participant)} per student,
-                  ₱{PREMIUM_RATES_CENTAVOS.studentQuestionHundredths / 10000} per student-question and {peso(PREMIUM_RATES_CENTAVOS.sessionMinute)} per minute, paid with QuizPH credits.
+                <p className="mt-3 text-3xl font-bold">₱100<span className="text-sm font-medium text-muted">/month</span></p>
+                <p className="mt-3 text-sm leading-6 text-muted">
+                  Unlimited normal Premium Mode usage for one teacher. No per-session, student, question, or credit charges.
                 </p>
-                <p className="mt-4 rounded-lg border border-amber-200 bg-white/70 px-3 py-2 text-sm font-medium text-amber-800">
-                  Teachers with a verified email and university get {peso(FREE_MONTHLY_CREDIT_CENTAVOS)} in free credits every month.
+                <p className="mt-4 text-xs font-medium text-foreground">
+                  Best for teachers who regularly run monitored quizzes and major assessments.
+                </p>
+              </div>
+              <div className="rounded-xl border border-primary/25 bg-white p-6 shadow-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">Institutional</h3>
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary">Planned</span>
+                </div>
+                <p className="mt-3 text-3xl font-bold">Custom pricing</p>
+                <p className="mt-3 text-sm leading-6 text-muted">
+                  One plan for an entire college or institution, with unlimited normal Premium Mode use for authorized teachers.
+                </p>
+                <p className="mt-4 text-xs font-medium text-foreground">
+                  Best for colleges, universities, departments, and training institutions.
                 </p>
               </div>
             </div>
+
+            <div className="mt-8 overflow-hidden rounded-xl border border-border bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-white">
+                      <th className="px-5 py-4 font-semibold text-foreground">Compare features</th>
+                      <th className="px-5 py-4 text-center font-semibold text-foreground">Free</th>
+                      <th className="px-5 py-4 text-center font-semibold text-primary">Individual</th>
+                      <th className="px-5 py-4 text-center font-semibold text-primary">Institutional</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PRICING_FEATURES.map((row) => (
+                      <tr key={row.feature} className="border-b border-border/70 last:border-0">
+                        <th scope="row" className="px-5 py-3.5 font-medium text-foreground">{row.feature}</th>
+                        <td className="px-5 py-3.5 text-center text-muted">{row.free}</td>
+                        <td className="px-5 py-3.5 text-center text-muted">{row.individual}</td>
+                        <td className="px-5 py-3.5 text-center text-muted">{row.institutional}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-border bg-white px-5 py-4">
+              <p className="text-sm font-semibold text-foreground">Unlimited with fair-use protection</p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                Unlimited plans are for normal teaching and academic use. QuizPH may review or restrict automated activity,
+                reselling, bot traffic, shared access outside the authorized institution, and unusually high-volume usage
+                that affects platform reliability.
+              </p>
+            </div>
+            <p className="mt-4 text-center text-xs text-muted">
+              Free credits are available today. Individual and Institutional subscriptions are planned pricing and are not yet billed.
+            </p>
           </div>
         </section>
 
