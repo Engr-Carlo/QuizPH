@@ -45,7 +45,7 @@ function JoinQuizPageContent() {
     }
 
     const url = `/student/quiz/${data.session.id}?participantId=${data.participant.id}`;
-    // Secure mode is only decided when the teacher starts, so a waiting quiz shows the notice if it's configured.
+    // Premium Mode is only decided when the teacher starts, so a waiting quiz shows the notice if it's configured.
     const secureMode = data.session.status === "WAITING"
       ? data.session.quiz?.antiCheatEnabled
       : data.session.premiumAntiCheatEnabled;
@@ -102,7 +102,10 @@ function JoinQuizPageContent() {
       {pendingUrl && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4">
           <div role="dialog" aria-modal="true" aria-labelledby="secure-mode-title" className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
-            <h2 id="secure-mode-title" className="text-lg font-bold text-foreground">This quiz uses secure mode</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="secure-mode-title" className="text-lg font-bold text-foreground">This quiz uses Premium Mode</h2>
+              <span className="premium-badge">Premium</span>
+            </div>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-foreground">
               {SECURE_MODE_RULES.map((rule) => (
                 <li key={rule}>{rule}</li>

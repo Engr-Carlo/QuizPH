@@ -979,7 +979,7 @@ function StudentQuizContent() {
     }
 
     if (typeof document.documentElement.requestFullscreen !== "function") {
-      setSecureModeError("This browser does not support fullscreen secure mode.");
+      setSecureModeError("This browser does not support Premium Mode fullscreen.");
       return;
     }
 
@@ -993,7 +993,7 @@ function StudentQuizContent() {
       setWarningVisible(false);
     } catch {
       setIsFullscreenActive(Boolean(document.fullscreenElement));
-      setSecureModeError("Secure mode was blocked. Tap again and allow fullscreen to continue the quiz.");
+      setSecureModeError("Premium Mode was blocked. Tap again and allow fullscreen to continue the quiz.");
     }
   }
 
@@ -1132,9 +1132,9 @@ function StudentQuizContent() {
   // iOS non-standalone users get a dedicated "Add to Home Screen" guide overlay.
   const iosGuideRequired = isIOS && !isStandalone && secureModeRequired;
   const secureModeBlocked = !iosGuideRequired && secureModeRequired && (!isFullscreenActive || focusLost);
-  const secureModeTitle = focusLost || warningCount > 0 ? "Secure Mode Interrupted" : "Enter Secure Mode";
+  const secureModeTitle = focusLost || warningCount > 0 ? "Premium Mode Interrupted" : "Enter Premium Mode";
   const secureModeMessage = focusLost || warningCount > 0
-    ? "The quiz was covered because fullscreen or focus was lost. Your teacher has been notified. Return to secure mode to continue."
+    ? "The quiz was covered because fullscreen or focus was lost. Your teacher has been notified. Return to Premium Mode to continue."
     : "This quiz is protected. Question content stays hidden until fullscreen is active on this device.";
 
   return (
@@ -1156,7 +1156,7 @@ function StudentQuizContent() {
             </div>
             <h2 className="text-2xl font-black text-white mb-2">Open in Fullscreen Mode</h2>
             <p className="text-slate-400 text-sm mb-6 max-w-xs mx-auto leading-6">
-              iPhone&apos;s Safari doesn&apos;t support fullscreen. Add QuizPH to your Home Screen — it opens without the browser bar, enabling secure mode automatically.
+              iPhone&apos;s Safari doesn&apos;t support fullscreen. Add QuizPH to your Home Screen — it opens without the browser bar, enabling Premium Mode automatically.
             </p>
             <div className="bg-white/8 rounded-xl border border-white/10 p-5 text-left space-y-4 mb-6">
               <div className="flex items-start gap-3">
@@ -1177,7 +1177,7 @@ function StudentQuizContent() {
                 <span className="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-black flex-shrink-0 mt-0.5">3</span>
                 <div>
                   <p className="text-white text-sm font-semibold">Open QuizPH from your Home Screen</p>
-                  <p className="text-slate-400 text-xs mt-0.5">Navigate back to this quiz link — you&apos;ll be in fullscreen secure mode automatically</p>
+                  <p className="text-slate-400 text-xs mt-0.5">Navigate back to this quiz link — Premium Mode will open in fullscreen automatically</p>
                 </div>
               </div>
             </div>
@@ -1222,7 +1222,7 @@ function StudentQuizContent() {
             onClick={handleReenterFullscreen}
             className="px-8 py-3.5 rounded-2xl bg-primary text-white font-black text-sm shadow-lg hover:bg-primary/90 transition"
           >
-            {isFullscreenActive ? "Return to Quiz" : "Enter Secure Mode"}
+            {isFullscreenActive ? "Return to Quiz" : "Enter Premium Mode"}
           </button>
         </div>
       )}

@@ -183,6 +183,28 @@ body {
   border-radius: 0.75rem;
 }
 
+.premium-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid #e5b94f;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff9e8, #f3d990);
+  color: #7a5310;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 5px rgb(122 83 16 / 0.12);
+}
+
+.premium-panel {
+  border-color: #e5b94f;
+  background: linear-gradient(145deg, #fffdf7, #fff5d6);
+  box-shadow: 0 6px 20px -10px rgb(122 83 16 / 0.3);
+}
+
 /* Live indicator */
 .live-dot::before {
   content: '';

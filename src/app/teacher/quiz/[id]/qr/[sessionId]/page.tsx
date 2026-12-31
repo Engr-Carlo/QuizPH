@@ -83,26 +83,23 @@ export default function TeacherSessionQrPage() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-4 py-10">
-        <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md">
-          {/* Header strip with the session code front and center */}
-          <div className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-primary/90 px-8 py-7 text-center">
+      <div className="mx-auto flex min-h-[calc(100dvh-110px)] max-w-5xl items-center justify-center py-4">
+        <div className="grid w-full overflow-hidden rounded-xl border border-border bg-white shadow-lg md:grid-cols-[1.05fr_.95fr]">
+          <div className="flex flex-col justify-center bg-gradient-to-br from-ink via-slate-900 to-primary/90 px-7 py-8 text-center md:px-10 md:py-10">
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${SESSION_STATUS_STYLE[session.status] || "bg-white/10 text-white border border-white/20"}`}
+              className={`mx-auto inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${SESSION_STATUS_STYLE[session.status] || "bg-white/10 text-white border border-white/20"}`}
             >
               {session.status}
             </span>
-            <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.28em] text-white/55">
-              Session Code
-            </p>
-            <div className="mt-2 flex items-center justify-center gap-3">
-              <span className="font-mono text-4xl font-black tracking-[0.26em] text-white sm:text-5xl">
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-white/55">Join code</p>
+            <div className="mt-2 flex items-center justify-center gap-2">
+              <span className="font-mono text-4xl font-bold tracking-[0.22em] text-white sm:text-5xl">
                 {session.code}
               </span>
               <button
                 type="button"
                 onClick={copyCode}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
                 title="Copy code"
               >
                 {copied ? (
@@ -117,23 +114,26 @@ export default function TeacherSessionQrPage() {
                 )}
               </button>
             </div>
-          </div>
-
-          {/* QR body */}
-          <div className="flex flex-col items-center px-8 py-10">
-            <p className="mb-6 text-sm font-medium text-slate-500">Scan with a phone camera to join</p>
-            <SessionJoinQr code={session.code} size={300} compact />
-
+            <p className="mx-auto mt-5 max-w-sm text-sm leading-6 text-white/70">
+              Students can type this code or scan the QR code. Keep this screen visible while they join.
+            </p>
             <Link
               href={`/teacher/quiz/${quizId}/monitor/${sessionId}`}
-              className="mt-10 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-primary/20 transition hover:bg-primary/90"
+              className="mx-auto mt-7 inline-flex items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:bg-slate-100"
             >
-              Open Lobby
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              Open lobby
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12" />
                 <polyline points="12 5 19 12 12 19" />
               </svg>
             </Link>
+          </div>
+
+          <div className="flex items-center justify-center bg-white p-6 md:p-8">
+            <div className="text-center">
+              <p className="mb-4 text-sm font-medium text-muted">Scan with a phone camera to join</p>
+              <SessionJoinQr code={session.code} size={250} compact />
+            </div>
           </div>
         </div>
       </div>

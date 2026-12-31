@@ -80,16 +80,21 @@ function ToggleRow({
   onChange,
   label,
   description,
+  premium = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   description: string;
+  premium?: boolean;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className={cn("flex items-start justify-between gap-4", premium && "rounded-xl border border-amber-300 bg-amber-50/70 p-4 shadow-[0_8px_24px_-12px_rgba(161,98,7,0.45)]")}>
       <div className="min-w-0">
-        <p className="text-sm font-medium text-foreground">{label}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-semibold text-foreground">{label}</p>
+          {premium && <span className="premium-badge">Premium</span>}
+        </div>
         <p className="mt-0.5 text-xs leading-relaxed text-muted">{description}</p>
       </div>
       <button
@@ -377,12 +382,13 @@ export default function CreateQuizPage() {
             )}
           </FormSection>
 
-          <FormSection title="Delivery and integrity" description="Control how the quiz is presented and monitored.">
+          <FormSection title="Delivery and integrity" description="Control how the quiz is presented and optionally monitored.">
             <ToggleRow
               checked={antiCheatEnabled}
               onChange={setAntiCheatEnabled}
-              label="Secure mode (uses credits)"
+              label="Premium Mode"
               description="Requires fullscreen and flags fullscreen exits, tab switches and copy/paste during live sessions."
+              premium
             />
             <div className="border-t border-border/70" />
             <ToggleRow

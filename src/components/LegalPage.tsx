@@ -46,6 +46,7 @@ export default function LegalPage({
             <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
             <Link href="/terms" className="hover:text-foreground">Terms</Link>
           </nav>
+          <p className="text-xs text-muted">Operated by Linang QuizPH Information Technology Services</p>
         </div>
       </footer>
     </div>

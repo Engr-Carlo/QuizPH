@@ -77,7 +77,7 @@ const FEATURES = [
     desc: "Answers are checked for you, including math answers with an allowed tolerance.",
   },
   {
-    title: "Secure mode (premium)",
+    title: "Premium Mode",
     desc: "Requires fullscreen and records fullscreen exits, tab switches and copy-paste attempts for the teacher to review.",
   },
   {
@@ -87,7 +87,7 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  { title: "Create a quiz", desc: "Add your questions, set a timer and choose whether to turn on secure mode." },
+  { title: "Create a quiz", desc: "Add your questions, set a timer and choose whether to turn on Premium Mode." },
   { title: "Share the code", desc: "Start a session and show the join code or QR code to your class." },
   { title: "Watch it live", desc: "Track progress as students answer, then review the results when you end the session." },
 ];
@@ -185,14 +185,17 @@ export default function Home() {
                   Quiz builder, join codes, live monitoring, automatic grading and results.
                 </p>
               </div>
-              <div className="rounded-xl border border-primary bg-white p-6">
-                <h3 className="font-semibold">Secure mode</h3>
+              <div className="premium-panel rounded-xl border bg-white p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">Premium Mode</h3>
+                  <span className="premium-badge">Premium</span>
+                </div>
                 <p className="mt-3 text-3xl font-bold">Pay per session</p>
                 <p className="mt-3 text-sm leading-relaxed text-muted">
                   {peso(PREMIUM_RATES_CENTAVOS.baseSession)} per session, plus {peso(PREMIUM_RATES_CENTAVOS.participant)} per student,
                   ₱{PREMIUM_RATES_CENTAVOS.studentQuestionHundredths / 10000} per student-question and {peso(PREMIUM_RATES_CENTAVOS.sessionMinute)} per minute, paid with QuizPH credits.
                 </p>
-                <p className="mt-4 rounded-lg bg-success/10 px-3 py-2 text-sm font-medium text-success">
+                <p className="mt-4 rounded-lg border border-amber-200 bg-white/70 px-3 py-2 text-sm font-medium text-amber-800">
                   Teachers with a verified email and university get {peso(FREE_MONTHLY_CREDIT_CENTAVOS)} in free credits every month.
                 </p>
               </div>
@@ -217,6 +220,7 @@ export default function Home() {
               <Link href="/terms" className="hover:text-foreground">Terms</Link>
             </nav>
             <p className="text-muted">&copy; {new Date().getFullYear()} QuizPH. Made in the Philippines.</p>
+            <p className="text-xs text-muted">Operated by Linang QuizPH Information Technology Services</p>
           </div>
         </div>
       </footer>

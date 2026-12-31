@@ -35,6 +35,7 @@ interface WalletData {
   transactions: WalletTransaction[];
   payments: TeacherPayment[];
   paymentsAvailable: boolean;
+  paymentHistoryAvailable?: boolean;
 }
 
 interface TeacherPayment {
@@ -122,7 +123,7 @@ export default function TeacherWalletPage() {
               Wallet
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-muted">
-              Credits are used for secure mode sessions. They cannot be withdrawn or transferred.
+              Credits are used for Premium Mode sessions. They cannot be withdrawn or transferred.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -164,6 +165,11 @@ export default function TeacherWalletPage() {
             Checkout was cancelled. No paid credits were added.
           </div>
         )}
+        {wallet?.paymentHistoryAvailable === false && (
+          <div className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+            Your balance is available, but payment history is temporarily unavailable while the database payment schema is being updated.
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <WalletCard
@@ -179,7 +185,7 @@ export default function TeacherWalletPage() {
           <WalletCard
             label="Reserved"
             value={wallet ? money(wallet.reservedCentavos) : "—"}
-            hint="Held for active secure mode sessions"
+            hint="Held for active Premium Mode sessions"
           />
           <WalletCard
             label="Paid credits"
@@ -206,7 +212,7 @@ export default function TeacherWalletPage() {
           >
             {wallet && !wallet.paymentsAvailable ? (
               <p className="text-sm text-muted">
-                Online payments are not available yet. Your free monthly credit still works for secure mode.
+                Online payments are not available yet. Your free monthly credit still works for Premium Mode.
               </p>
             ) : (
               <>
@@ -288,8 +294,8 @@ export default function TeacherWalletPage() {
           </Panel>
 
           <Panel
-            title="Secure mode rates"
-            subtitle="Charged only when you use secure mode"
+            title="Premium Mode rates"
+            subtitle="Charged only when Premium Mode is used"
           >
             <div className="space-y-3 text-sm">
               <RateRow label="Session fee" value={money(PREMIUM_RATES_CENTAVOS.baseSession)} />
@@ -298,7 +304,7 @@ export default function TeacherWalletPage() {
               <RateRow label="Each session minute" value={money(PREMIUM_RATES_CENTAVOS.sessionMinute)} />
             </div>
             <div className="mt-5 rounded-xl bg-surface p-3 text-xs leading-5 text-muted">
-              A secure mode session reserves its maximum estimate before it starts.
+              A Premium Mode session reserves its maximum estimate before it starts.
               If another student joins late, additional credit is reserved.
               The final charge uses actual elapsed session time, and unused
               reservation is released.

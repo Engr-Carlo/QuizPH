@@ -530,9 +530,9 @@ export default function QuizDetailPage() {
       const required = ((payload?.requiredCentavos ?? 0) / 100).toFixed(2);
       const available = ((payload?.availableCentavos ?? 0) / 100).toFixed(2);
       const startBasic = await confirm({
-        title: "Not enough credit for secure mode",
-        message: `Secure mode needs ₱${required}, but only ₱${available} is available. You can start this session without secure mode instead.`,
-        confirmLabel: "Start without secure mode",
+        title: "Not enough credit for Premium Mode",
+        message: `Premium Mode needs ₱${required}, but only ₱${available} is available. You can start this session without Premium Mode instead.`,
+        confirmLabel: "Start without Premium Mode",
       });
       if (startBasic) {
         const basicRes = await fetch(`/api/sessions/${sessionId}`, {
@@ -672,7 +672,7 @@ export default function QuizDetailPage() {
                 ? "bg-warning/10 border-warning/30 text-warning"
                 : "bg-surface border-border text-muted"
             }`}>
-              {quiz.antiCheatEnabled ? "Secure mode on" : "Secure mode off"}
+              {quiz.antiCheatEnabled ? "Premium Mode on" : "Premium Mode off"}
             </span>
           </div>
         </div>
@@ -720,7 +720,7 @@ export default function QuizDetailPage() {
           <div className="flex items-center justify-between gap-4 mb-5">
             <div>
               <h2 className="text-base font-bold text-foreground">Quiz Settings</h2>
-              <p className="text-xs text-muted mt-0.5">Adjust timer, question-bank behavior, randomization, and secure mode options.</p>
+              <p className="text-xs text-muted mt-0.5">Adjust timer, question-bank behavior, randomization, and Premium Mode options.</p>
             </div>
             <button
               onClick={handleSaveSettings}
@@ -891,19 +891,19 @@ export default function QuizDetailPage() {
                 </label>
               </div>
 
-              <div className="rounded-2xl border border-warning/25 bg-warning/6 p-4">
+              <div className="premium-panel rounded-xl border p-4">
                 <div className="flex items-center justify-between gap-3 mb-2">
-                  <p className="text-sm font-semibold text-foreground">Secure mode</p>
-                  <span className="inline-flex items-center rounded-full bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning">Uses credits</span>
+                  <p className="text-sm font-semibold text-foreground">Premium Mode</p>
+                  <span className="premium-badge">Uses credits</span>
                 </div>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={settingsAntiCheatEnabled} onChange={(e) => setSettingsAntiCheatEnabled(e.target.checked)} className="mt-1" />
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Enable secure mode</p>
+                    <p className="text-sm font-semibold text-foreground">Enable Premium Mode</p>
                     <p className="text-xs text-muted mt-0.5">When enabled, the quiz runs with the following protections active:</p>
                     <ul className="mt-2 space-y-1.5 text-[11px] text-muted">
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Fullscreen enforcement</strong> — quiz launches in fullscreen; exiting is logged as a violation</span></li>
-                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Secure mode gate</strong> — students must tap <strong className="text-foreground">Enter Secure Mode</strong>; the quiz stays covered until fullscreen is truly active</span></li>
+                      <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Premium Mode gate</strong> — students must tap <strong className="text-foreground">Enter Premium Mode</strong>; the quiz stays covered until fullscreen is truly active</span></li>
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Messenger Shield</strong> — when a chat bubble (Messenger, etc.) or any app steals focus, a full-screen blackout instantly hides quiz content and notifies you</span></li>
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Tab-switch detection</strong> — switching tabs or apps is logged and counts as a violation</span></li>
                       <li className="flex items-start gap-1.5"><span className="text-success mt-px">✓</span><span><strong className="text-foreground">Copy / paste blocked</strong> — clipboard is disabled for the duration of the quiz</span></li>

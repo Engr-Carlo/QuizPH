@@ -132,9 +132,9 @@ export default function MonitorPage() {
         const required = ((payload?.requiredCentavos ?? 0) / 100).toFixed(2);
         const available = ((payload?.availableCentavos ?? 0) / 100).toFixed(2);
         const startBasic = await confirm({
-          title: "Not enough credit for secure mode",
-          message: `Secure mode needs ₱${required}, but only ₱${available} is available. You can start this session without secure mode instead.`,
-          confirmLabel: "Start without secure mode",
+          title: "Not enough credit for Premium Mode",
+          message: `Premium Mode needs ₱${required}, but only ₱${available} is available. You can start this session without Premium Mode instead.`,
+          confirmLabel: "Start without Premium Mode",
         });
         if (startBasic) {
           const basicRes = await fetch(`/api/sessions/${sessionId}`, {
@@ -464,18 +464,19 @@ export default function MonitorPage() {
           <div>
             <h1 className="font-extrabold text-foreground">{sessionData.quiz.title}</h1>
             <div className="flex items-center gap-3 mt-0.5">
-              <SessionJoinQr code={sessionData.code} size={72} compact />
-              <button
-                type="button"
-                onClick={() => copySessionCode(sessionData.code)}
-                className="font-mono font-extrabold text-primary text-sm tracking-widest hover:text-primary/70 transition flex items-center gap-1.5"
-                title="Click to copy session code"
-              >
-                {sessionData.code}
-                <span className="text-[11px] font-sans font-normal text-muted">
-                  {codeCopied ? "Copied!" : "copy"}
-                </span>
-              </button>
+              {sessionData.status !== "WAITING" && (
+                <button
+                  type="button"
+                  onClick={() => copySessionCode(sessionData.code)}
+                  className="font-mono font-extrabold text-primary text-sm tracking-widest hover:text-primary/70 transition flex items-center gap-1.5"
+                  title="Click to copy session code"
+                >
+                  {sessionData.code}
+                  <span className="text-[11px] font-sans font-normal text-muted">
+                    {codeCopied ? "Copied!" : "copy"}
+                  </span>
+                </button>
+              )}
               <span
                 className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                   sessionData.status === "ACTIVE"
@@ -518,7 +519,7 @@ export default function MonitorPage() {
           <div className="flex-1 flex flex-col overflow-hidden">
 
             {/* Lobby top bar */}
-            <div className="flex-shrink-0 px-6 py-4 border-b border-border bg-card flex items-center justify-between gap-4">
+            <div className="flex-shrink-0 px-6 py-3 border-b border-border bg-card flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 {/* Live count badge */}
                 <div className="flex items-center gap-2 bg-primary/8 border border-primary/20 rounded-2xl px-4 py-2">
@@ -528,7 +529,7 @@ export default function MonitorPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <SessionJoinQr code={sessionData.code} size={88} />
+                  <SessionJoinQr code={sessionData.code} size={72} compact />
                   <div>
                     <p className="text-xs text-muted">Share this code with your students</p>
                     <button
@@ -585,8 +586,7 @@ export default function MonitorPage() {
                   <div>
                     <p className="font-semibold text-foreground">No students yet</p>
                     <p className="text-sm text-muted mt-1">
-                      Ask your students to go to the quiz and enter code{" "}
-                      <span className="font-mono font-bold text-primary">{sessionData.code}</span>
+                      Ask your students to scan the QR code or use the join code above.
                     </p>
                   </div>
                 </div>

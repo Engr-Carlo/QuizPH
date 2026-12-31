@@ -11,9 +11,12 @@ export async function GET() {
   }
 
   try {
-    const [summary, payments] = await Promise.all([
-      getTeacherWalletSummary(session.user.id),
-      prisma.payment.findMany({
+    const summary = await getTeacherWalletSummary(session.user.id);
+    let payments: Awaited<ReturnType<typeof prisma.payment.findMany>> = [];
+    let paymentHistoryAvailable = true;
+
+    try {
+      payments = await prisma.payment.findMany({
         where: { userId: session.user.id },
         orderBy: { createdAt: "desc" },
         take: 20,
@@ -33,9 +36,22 @@ export async function GET() {
           paidAt: true,
           createdAt: true,
         },
-      }),
-    ]);
-    return NextResponse.json({ ...summary, payments, paymentsAvailable: isPayMongoConfigured() }, {
+      });
+    } catch (error) {
+      const prismaError = error as { code?: string };
+      if (prismaError.code !== "P2021" && prismaError.code !== "P2022") {
+        throw error;
+      }
+      paymentHistoryAvailable = false;
+      console.warn("Payment history is unavailable because the payment schema is incomplete.");
+    }
+
+    return NextResponse.json({
+      ...summary,
+      payments,
+      paymentsAvailable: isPayMongoConfigured() && paymentHistoryAvailable,
+      paymentHistoryAvailable,
+    }, {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {

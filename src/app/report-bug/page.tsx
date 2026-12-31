@@ -245,16 +245,16 @@ export default function ReportBugPage() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-6xl space-y-6">
+      <div className="mx-auto max-w-7xl space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
               <IconBug />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Support tickets</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Messages</h1>
               <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                Track your reports and talk with the QuizPH team.
+                Your conversations with the QuizPH support team.
               </p>
             </div>
           </div>
@@ -290,9 +290,12 @@ export default function ReportBugPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
+          <div className="grid overflow-hidden rounded-xl border border-border bg-white shadow-sm lg:h-[calc(100dvh-180px)] lg:min-h-[560px] lg:grid-cols-[340px_minmax(0,1fr)]">
             <aside className={`${selectedId ? "hidden lg:block" : "block"}`}>
-              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+              <div className="flex h-full flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/80">
+                <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">Conversations</h2>
+                </div>
                 <div className="flex gap-1 border-b border-slate-100 p-2 dark:border-slate-800">
                   {filters.map((item) => (
                     <button
@@ -314,7 +317,7 @@ export default function ReportBugPage() {
                   ))}
                 </div>
 
-                <div className="max-h-[620px] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+                <div className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
                   {filtered.length === 0 ? (
                     <p className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">No tickets in this view.</p>
                   ) : (
@@ -362,10 +365,10 @@ export default function ReportBugPage() {
               </div>
             </aside>
 
-            <section className={`${selectedId ? "block" : "hidden lg:block"}`}>
+            <section className={`min-h-0 ${selectedId ? "block" : "hidden lg:block"}`}>
               {selected ? (
-                <div className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-                  <div className="border-b border-slate-100 p-5 dark:border-slate-800">
+                <div className="flex h-full min-h-[560px] flex-col overflow-hidden bg-white dark:bg-slate-900/80 lg:min-h-0">
+                  <div className="border-b border-slate-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                     <button
                       type="button"
                       onClick={() => setSelectedId(null)}
@@ -409,17 +412,17 @@ export default function ReportBugPage() {
                     )}
                   </div>
 
-                  <div className="max-h-[460px] min-h-[260px] space-y-5 overflow-y-auto bg-slate-50/60 p-5 dark:bg-slate-950/30">
+                  <div className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-[#f5f7fb] p-5 dark:bg-slate-950/40">
                     <div className="flex justify-end">
                       <div className="max-w-[88%]">
-                        <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-6 text-white shadow-sm">
+                        <div className="whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-sm leading-6 text-white shadow-sm">
                           {selected.description}
                         </div>
                         <p className="mt-1 text-right text-[11px] text-slate-400">You · {formatShort(selected.createdAt)}</p>
                       </div>
                     </div>
 
-                    {selected.adminNote && (
+                    {selected.adminNote && !selected.messages.some((message) => message.sender === "ADMIN") && (
                       <div className="flex gap-3">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                           <IconShield />
@@ -476,8 +479,8 @@ export default function ReportBugPage() {
                     <div ref={threadEndRef} />
                   </div>
 
-                  <div className="border-t border-slate-100 p-4 dark:border-slate-800">
-                    <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900">
+                  <div className="border-t border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 focus-within:border-primary focus-within:bg-white focus-within:ring-4 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-950">
                       <textarea
                         value={drafts[selected.id] ?? ""}
                         onChange={(event) => setDrafts((current) => ({ ...current, [selected.id]: event.target.value }))}
@@ -508,7 +511,7 @@ export default function ReportBugPage() {
                   </div>
                 </div>
               ) : (
-                <div className="flex min-h-[320px] items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
+                <div className="flex h-full min-h-[320px] items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950/30 dark:text-slate-400">
                   Select a ticket to view the conversation.
                 </div>
               )}

@@ -4,7 +4,7 @@ import LegalPage from "@/components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "Rules for using QuizPH accounts, quizzes, secure mode and credits.",
+  description: "Rules for using QuizPH accounts, quizzes, Premium Mode and credits.",
 };
 
 export default function TermsPage() {
@@ -17,7 +17,7 @@ export default function TermsPage() {
       <section>
         <h2>1. Agreement and eligibility</h2>
         <p>
-          By creating an account or using QuizPH, you agree to these terms and the <Link href="/privacy">Privacy Policy</Link>. If you use QuizPH for a school or organization, you confirm that you are authorized to do so. A parent, guardian, teacher or institution is responsible where a minor or institutional account is used.
+          QuizPH is operated by Linang QuizPH Information Technology Services. By creating an account or using QuizPH, you agree to these terms and the <Link href="/privacy">Privacy Policy</Link>. If you use QuizPH for a school or organization, you confirm that you are authorized to do so. A parent, guardian, teacher or institution is responsible where a minor or institutional account is used.
         </p>
       </section>
 
@@ -39,9 +39,9 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>4. Secure mode</h2>
+        <h2>4. Premium Mode</h2>
         <p>
-          Secure mode currently records selected browser events, including leaving fullscreen, switching tabs or windows, and copy-paste actions during an active premium session. The feature is a monitoring aid and does not prove cheating. Browser and device limitations may cause missed or incorrect events.
+          Premium Mode records selected browser events, including leaving fullscreen, switching tabs or windows, and copy-paste actions during an active premium session. The feature is a monitoring aid and does not prove cheating. Browser and device limitations may cause missed or incorrect events.
         </p>
         <p>
           Users must not bypass technical controls, manipulate quiz traffic, interfere with another participant or use QuizPH to harass or falsely accuse a student.
@@ -61,7 +61,7 @@ export default function TermsPage() {
       <section>
         <h2>6. Paid credits and payments</h2>
         <p>
-          QuizPH may offer virtual credits for secure mode. Credits have no cash value outside QuizPH, cannot be withdrawn or transferred, and may be used only according to the current pricing shown in the app. Eligible teachers may receive free credits subject to verification and the stated monthly limit.
+          QuizPH may offer virtual credits for Premium Mode. Credits have no cash value outside QuizPH, cannot be withdrawn or transferred, and may be used only according to the current pricing shown in the app. Eligible teachers may receive free credits subject to verification and the stated monthly limit.
         </p>
         <p>
           Credit purchases are processed through PayMongo. QuizPH may record transaction status and refund information, but does not receive or store your card number or wallet PIN. Refunds are subject to applicable law, confirmed payment failures, duplicate charges and any written refund rules published at checkout. Your payment channel may also have its own terms.

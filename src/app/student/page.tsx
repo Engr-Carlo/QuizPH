@@ -7,6 +7,7 @@ import Link from "next/link";
 import { getAvatarUrl, normalizeAvatarId } from "@/lib/avatar-presets";
 import { CoverArt } from "@/components/dashboard/CoverArt";
 import { DashboardVideoCard } from "@/components/dashboard/VideoCard";
+import { HERO_PHOTO } from "@/components/dashboard/primitives";
 
 interface HistoryEntry {
   id: string;
@@ -95,8 +96,11 @@ export default function StudentDashboard() {
         </section>
 
         {/* ── Action hero ── */}
-        <section className="rounded-xl bg-ink shadow-sm">
-          <div className="px-6 py-7 sm:px-8">
+        <section className="relative overflow-hidden rounded-xl bg-ink shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/80 to-ink/45" />
+          <div className="relative px-6 py-7 sm:px-8">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
               <div className="max-w-lg">
                 <h1 className="text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
@@ -138,8 +142,11 @@ export default function StudentDashboard() {
         </section>
 
         <section className="rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="text-sm font-semibold text-foreground">Secure mode quizzes</h2>
-          <p className="text-xs text-muted mt-0.5">Some teachers turn on secure mode. When they do:</p>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-foreground">Premium Mode quizzes</h2>
+            <span className="premium-badge">Premium</span>
+          </div>
+          <p className="text-xs text-muted mt-1">Some teachers turn on Premium Mode. When they do:</p>
           <ul className="mt-4 grid gap-4 sm:grid-cols-3">
             {RULES.map(({ icon, title, desc }) => (
               <li key={title}>

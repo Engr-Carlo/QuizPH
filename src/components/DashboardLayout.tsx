@@ -156,7 +156,7 @@ const teacherNav: NavItem[] = [
   { href: "/teacher/quiz/create", label: "Create Quiz", icon: IconPlusCircle },
   { href: "/teacher/wallet", label: "Wallet", icon: IconWallet },
   { href: "/report-bug", label: "Report Bug", icon: IconAlertTriangle },
-  { href: "/guide", label: "Guide", icon: IconBook },
+  { href: "/faq", label: "FAQ", icon: IconBook },
   { href: "/settings", label: "Settings", icon: IconSettings },
 ];
 const adminNav: NavItem[] = [
@@ -173,7 +173,7 @@ const studentNav: NavItem[] = [
   { href: "/student", label: "Dashboard", icon: IconHome, matchPrefix: true },
   { href: "/student/join", label: "Join a Quiz", icon: IconTarget },
   { href: "/report-bug", label: "Report Bug", icon: IconAlertTriangle },
-  { href: "/guide", label: "Guide", icon: IconBook },
+  { href: "/faq", label: "FAQ", icon: IconBook },
   { href: "/settings", label: "Settings", icon: IconSettings },
 ];
 
@@ -203,6 +203,20 @@ function getNotificationPreview(text?: string | null) {
   return normalized.length > 110 ? `${normalized.slice(0, 110).trimEnd()}…` : normalized;
 }
 
+function notificationKey(id: string, createdAt: string) {
+  return `${id}:${createdAt}`;
+}
+
+function readDismissedNotifications(userId: string) {
+  try {
+    return new Set<string>(
+      JSON.parse(localStorage.getItem(`quizph:dismissed-notifications:${userId}`) || "[]")
+    );
+  } catch {
+    return new Set<string>();
+  }
+}
+
 // ── Component ───────────────────────────────────────────────────────────────
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: session } = useSession();
@@ -224,7 +238,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   )?.label;
 
   useEffect(() => {
-    setMobileNavOpen(false);
+    const timer = window.setTimeout(() => setMobileNavOpen(false), 0);
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   useEffect(() => {
@@ -243,8 +258,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     if (!session?.user) {
-      setNotifications([]);
-      return;
+      const timer = window.setTimeout(() => setNotifications([]), 0);
+      return () => window.clearTimeout(timer);
     }
 
     fetch("/api/bug-reports")
@@ -254,6 +269,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       })
       .then((data) => {
         if (!Array.isArray(data)) return;
+        const dismissed = readDismissedNotifications(session.user!.id);
         const nextNotifications = data
           .filter((report) => typeof report?.adminNote === "string" && report.adminNote.trim())
           .map((report) => ({
@@ -262,7 +278,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             status: report.status,
             adminNote: report.adminNote,
             createdAt: report.updatedAt ?? report.createdAt,
-          }));
+          }))
+          .filter((report) => !dismissed.has(notificationKey(report.id, report.createdAt)));
         setNotifications(nextNotifications);
       })
       .catch(() => {
@@ -438,6 +455,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                           key={notification.id}
                           type="button"
                           onClick={() => {
+                            const key = notificationKey(notification.id, notification.createdAt);
+                            setNotifications((current) =>
+                              current.filter((item) =>
+                                notificationKey(item.id, item.createdAt) !== key
+                              )
+                            );
+                            try {
+                              const storageKey = `quizph:dismissed-notifications:${session?.user?.id}`;
+                              const dismissed = readDismissedNotifications(session?.user?.id || "");
+                              dismissed.add(key);
+                              localStorage.setItem(storageKey, JSON.stringify([...dismissed].slice(-100)));
+                            } catch {
+                              // Dismissal still works for this visit if storage is blocked.
+                            }
                             setNotificationsOpen(false);
                             router.push("/report-bug");
                           }}

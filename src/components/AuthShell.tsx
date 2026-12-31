@@ -2,6 +2,7 @@
 
 import { InputHTMLAttributes, ReactNode, useState } from "react";
 import BrandLogo from "@/components/BrandLogo";
+import { HERO_PHOTO } from "@/components/dashboard/primitives";
 
 export const authLabel = "mb-1.5 block text-sm font-medium text-foreground";
 export const authInput =
@@ -20,17 +21,23 @@ export default function AuthShell({
 }) {
   return (
     <div className="flex min-h-screen bg-white">
-      <aside className="hidden w-[42%] flex-col justify-between bg-ink p-12 text-white lg:flex">
-        <BrandLogo inverted />
-        <div className="max-w-sm">
+      <aside className="relative hidden w-[42%] flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/80 to-ink/55" />
+        <BrandLogo inverted className="relative" />
+        <div className="relative max-w-sm">
           <p className="text-3xl font-bold leading-tight tracking-tight">Online quizzes built for Filipino classrooms.</p>
           <ul className="mt-6 space-y-2.5 text-sm text-white/70">
             <li>Join with a 6-character code or QR</li>
             <li>Follow progress live and grade automatically</li>
-            <li>Optional secure mode for important exams</li>
+            <li><span className="text-amber-200">Premium Mode</span> for important exams</li>
           </ul>
         </div>
-        <p className="text-xs text-white/50">&copy; {new Date().getFullYear()} QuizPH</p>
+        <p className="relative text-xs text-white/60">
+          &copy; {new Date().getFullYear()} QuizPH<br />
+          Operated by Linang QuizPH Information Technology Services
+        </p>
       </aside>
 
       <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
