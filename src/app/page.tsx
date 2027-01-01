@@ -4,10 +4,10 @@ import BrandLogo from "@/components/BrandLogo";
 import { FREE_MONTHLY_CREDIT_CENTAVOS } from "@/lib/teacher-credit";
 import { HERO_PHOTO } from "@/components/dashboard/primitives";
 
-const UP_DILIMAN_PHOTO =
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Student_Union_Building_University_of_the_Philippines_Diliman_%28UP_Diliman%29.jpg/1280px-Student_Union_Building_University_of_the_Philippines_Diliman_%28UP_Diliman%29.jpg";
-const UST_PHOTO =
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/UST_Main_Building%2C_Apr_2024_%282%29.jpg/1280px-UST_Main_Building%2C_Apr_2024_%282%29.jpg";
+const CAMPUS_PHOTO =
+  "https://images.pexels.com/photos/34236707/pexels-photo-34236707.jpeg?auto=compress&cs=tinysrgb&w=1600";
+const CAMPUS_DETAIL_PHOTO =
+  "https://images.pexels.com/photos/40090251/pexels-photo-40090251.jpeg?auto=compress&cs=tinysrgb&w=1600";
 
 const peso = (centavos: number) =>
   `₱${(centavos / 100).toLocaleString("en-PH", {
@@ -385,13 +385,14 @@ export default function Home() {
               <figure className="overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={UP_DILIMAN_PHOTO}
-                  alt="Student Union Building at the University of the Philippines Diliman"
+                  src={CAMPUS_PHOTO}
+                  alt="Historic university architecture in Oxford, United Kingdom"
                   className="aspect-[4/3] h-full w-full object-cover"
                 />
                 <figcaption className="bg-white px-3 py-2 text-[10px] leading-4 text-muted">
-                  UP Diliman. Photo by Ryomaandres,{" "}
-                  <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
+                  Oxford campus stock photo by{" "}
+                  <a className="underline" href="https://www.pexels.com/photo/historic-gothic-architecture-of-university-campus-34236707/" target="_blank" rel="noreferrer">Fahim Shizan / Pexels</a>.
+                  {" "}Not affiliated with QuizPH.
                 </figcaption>
               </figure>
               <div className="absolute -bottom-8 -right-3 hidden w-56 bg-primary p-6 text-white shadow-xl sm:block lg:-right-10">
@@ -510,8 +511,8 @@ export default function Home() {
                 <div className="absolute -left-5 -top-5 h-28 w-28 bg-primary/10" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={UST_PHOTO}
-                  alt="Main Building at the University of Santo Tomas"
+                  src={CAMPUS_DETAIL_PHOTO}
+                  alt="Historic university building in Oxford, United Kingdom"
                   className="relative aspect-[5/6] w-full object-cover"
                 />
                 <div className="absolute bottom-0 left-0 max-w-xs bg-white p-6 shadow-xl">
@@ -521,8 +522,9 @@ export default function Home() {
                   </p>
                 </div>
                 <figcaption className="bg-white px-1 pt-2 text-[10px] leading-4 text-muted">
-                  UST Main Building. Photo by Ralff Nestor Nacor,{" "}
-                  <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
+                  Oxford campus stock photo by{" "}
+                  <a className="underline" href="https://www.pexels.com/photo/historic-university-building-in-oxford-40090251/" target="_blank" rel="noreferrer">Ahmet Hilmi Ermiş / Pexels</a>.
+                  {" "}Not affiliated with QuizPH.
                 </figcaption>
               </figure>
             </div>
