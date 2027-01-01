@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import DashboardLayout from "@/components/DashboardLayout";
-import { PageHeader } from "@/components/dashboard/primitives";
+import PublicResourceShell from "@/components/PublicResourceShell";
 
 const FAQ_ITEMS = [
   {
@@ -110,13 +109,11 @@ export default function FaqPage() {
   }, [activeSection, query]);
 
   return (
-    <DashboardLayout>
-      <div className="mx-auto max-w-4xl space-y-6 pb-12">
-        <PageHeader
-          title="Frequently Asked Questions"
-          description="Quick answers for students, teachers, accounts and payments."
-        />
-
+    <PublicResourceShell
+      title="Frequently Asked Questions"
+      description="Quick answers for students, teachers, schools, accounts, and payments."
+    >
+      <div className="space-y-6">
         <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
           <label htmlFor="faq-search" className="sr-only">Search FAQ</label>
           <input
@@ -165,6 +162,6 @@ export default function FaqPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </PublicResourceShell>
   );
 }

@@ -6,7 +6,18 @@ export default auth((req) => {
   const user = req.auth?.user;
 
   // Public routes — accessible without authentication
-  const publicRoutes = ["/login", "/register", "/verify-email", "/", "/forgot-password", "/reset-password", "/privacy", "/terms"];
+  const publicRoutes = [
+    "/login",
+    "/register",
+    "/verify-email",
+    "/",
+    "/forgot-password",
+    "/reset-password",
+    "/privacy",
+    "/terms",
+    "/guide",
+    "/faq",
+  ];
   if (publicRoutes.includes(pathname)) {
     return NextResponse.next();
   }

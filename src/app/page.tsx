@@ -4,10 +4,10 @@ import BrandLogo from "@/components/BrandLogo";
 import { FREE_MONTHLY_CREDIT_CENTAVOS } from "@/lib/teacher-credit";
 import { HERO_PHOTO } from "@/components/dashboard/primitives";
 
-const CLASSROOM_PHOTO =
-  "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=85";
-const STUDENTS_PHOTO =
-  "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1600&q=85";
+const UP_DILIMAN_PHOTO =
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Student_Union_Building_University_of_the_Philippines_Diliman_%28UP_Diliman%29.jpg/1280px-Student_Union_Building_University_of_the_Philippines_Diliman_%28UP_Diliman%29.jpg";
+const UST_PHOTO =
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/UST_Main_Building%2C_Apr_2024_%282%29.jpg/1280px-UST_Main_Building%2C_Apr_2024_%282%29.jpg";
 
 const peso = (centavos: number) =>
   `₱${(centavos / 100).toLocaleString("en-PH", {
@@ -252,15 +252,6 @@ function SectionHeading({
 export default function Home() {
   return (
     <div className="min-h-screen bg-white text-foreground">
-      <div className="border-b border-primary/15 bg-primary px-4 py-2.5 text-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1 text-center text-[11px] font-medium tracking-wide sm:flex-row sm:text-left sm:text-xs">
-          <span>Assessment technology for Philippine classrooms and institutions</span>
-          <a href="mailto:incentivecardsystem@gmail.com" className="text-white/85 hover:text-white">
-            Institutional inquiries: incentivecardsystem@gmail.com
-          </a>
-        </div>
-      </div>
-
       <header className="sticky top-0 z-40 border-b border-border/80 bg-white/95 shadow-sm backdrop-blur">
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:h-24 sm:px-6">
           <div className="sm:scale-110 sm:origin-left">
@@ -351,7 +342,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="solutions" className="scroll-mt-28 bg-surface px-4 py-20 sm:px-6 lg:py-28">
+        <section id="solutions" className="scroll-mt-28 bg-white px-4 py-20 sm:px-6 lg:py-28">
           <div className="mx-auto max-w-6xl">
             <SectionHeading
               centered
@@ -391,14 +382,18 @@ export default function Home() {
         <section id="about" className="scroll-mt-28 bg-white px-4 py-20 sm:px-6 lg:py-28">
           <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_0.95fr] lg:gap-20">
             <div className="relative">
-              <div className="overflow-hidden">
+              <figure className="overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={CLASSROOM_PHOTO}
-                  alt="Teacher leading a classroom lesson"
+                  src={UP_DILIMAN_PHOTO}
+                  alt="Student Union Building at the University of the Philippines Diliman"
                   className="aspect-[4/3] h-full w-full object-cover"
                 />
-              </div>
+                <figcaption className="bg-white px-3 py-2 text-[10px] leading-4 text-muted">
+                  UP Diliman. Photo by Ryomaandres,{" "}
+                  <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
+                </figcaption>
+              </figure>
               <div className="absolute -bottom-8 -right-3 hidden w-56 bg-primary p-6 text-white shadow-xl sm:block lg:-right-10">
                 <p className="text-4xl font-bold">One</p>
                 <p className="mt-2 text-sm leading-6 text-white/75">
@@ -417,7 +412,7 @@ export default function Home() {
                   Teachers should not need a complex system to run a secure and organized quiz. QuizPH keeps the student experience simple while giving educators the visibility and settings they need.
                 </p>
                 <p className="text-sm leading-7 text-muted">
-                  For schools and colleges, the platform is structured to support individual teachers today and institution-wide planning next.
+                  QuizPH is operated by Linang QuizPH Information Technology Services. The platform is structured to support individual teachers today and institution-wide planning next.
                 </p>
               </div>
               <Link
@@ -462,7 +457,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="demo" className="scroll-mt-28 bg-surface px-4 py-20 sm:px-6 lg:py-28">
+        <section id="demo" className="scroll-mt-28 bg-white px-4 py-20 sm:px-6 lg:py-28">
           <div className="mx-auto max-w-6xl">
             <div className="grid overflow-hidden border border-border bg-white shadow-xl lg:grid-cols-[0.75fr_1.25fr]">
               <div className="flex flex-col justify-center p-8 sm:p-12">
@@ -511,12 +506,12 @@ export default function Home() {
               </div>
             </div>
             <div className="order-1 lg:order-2">
-              <div className="relative">
+              <figure className="relative">
                 <div className="absolute -left-5 -top-5 h-28 w-28 bg-primary/10" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={STUDENTS_PHOTO}
-                  alt="Students working together during a lesson"
+                  src={UST_PHOTO}
+                  alt="Main Building at the University of Santo Tomas"
                   className="relative aspect-[5/6] w-full object-cover"
                 />
                 <div className="absolute bottom-0 left-0 max-w-xs bg-white p-6 shadow-xl">
@@ -525,12 +520,16 @@ export default function Home() {
                     No installation, clear joining, saved progress, and review after submission.
                   </p>
                 </div>
-              </div>
+                <figcaption className="bg-white px-1 pt-2 text-[10px] leading-4 text-muted">
+                  UST Main Building. Photo by Ralff Nestor Nacor,{" "}
+                  <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
+                </figcaption>
+              </figure>
             </div>
           </div>
         </section>
 
-        <section className="border-y border-border bg-surface px-4 py-16 sm:px-6">
+        <section className="border-y border-border bg-white px-4 py-16 sm:px-6">
           <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">For colleges and institutions</p>
@@ -653,9 +652,6 @@ export default function Home() {
             <BrandLogo inverted />
             <p className="mt-5 max-w-sm text-xs leading-6 text-white/55">
               Online assessment tools for teachers, students, and Philippine educational institutions.
-            </p>
-            <p className="mt-5 text-xs leading-5 text-white/55">
-              Operated by Linang QuizPH Information Technology Services
             </p>
           </div>
           <div>
